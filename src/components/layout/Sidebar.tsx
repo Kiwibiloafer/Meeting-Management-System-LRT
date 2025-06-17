@@ -7,7 +7,8 @@ import {
   LayoutDashboard,
   Calendar,
   DoorOpen,
-  CalendarPlus
+  CalendarPlus,
+  Users
 } from 'lucide-react';
 
 const navItems = [
@@ -30,6 +31,11 @@ const navItems = [
     title: 'Book Meeting',
     href: '/book-meeting',
     icon: CalendarPlus
+  },
+  {
+    title: 'Users',
+    href: '/users',
+    icon: Users
   }
 ];
 
