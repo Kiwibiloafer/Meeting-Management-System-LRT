@@ -214,14 +214,22 @@ export default function UsersPage() {
       <div className="space-y-6">
         <div className="flex justify-between items-center">
           <h1 className="text-3xl font-bold">Users</h1>
-          <Button
-            onClick={fetchUsers}
-            variant="outline"
-            className="flex items-center space-x-2"
-          >
-            <RefreshCw className="h-4 w-4" />
-            <span>Refresh</span>
-          </Button>
+          <div className="flex space-x-2">
+            <Button
+              onClick={fetchUsers}
+              variant="outline"
+              className="flex items-center space-x-2"
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span>Refresh</span>
+            </Button>
+            <Button
+              onClick={() => router.push('/users/add')}
+              className="flex items-center space-x-2"
+            >
+              + Add User
+            </Button>
+          </div>
         </div>
 
         <div className="rounded-md border">
