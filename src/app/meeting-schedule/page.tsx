@@ -206,15 +206,30 @@ export default function MeetingSchedulePage() {
         },
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to cancel meeting');
+      if (response.status === 401 || response.status === 403) {
+        localStorage.removeItem('token');
+        router.push('/login');
+        return;
       }
 
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to cancel meeting');
+      }
+
+      // Show success message
+      alert('Meeting cancelled successfully');
+      
       // Refresh meetings list
-      fetchMeetings();
+      await fetchMeetings();
     } catch (error) {
       console.error('Error canceling meeting:', error);
-      setError(error instanceof Error ? error.message : 'Failed to cancel meeting');
+      if (error instanceof Error) {
+        alert(error.message);
+      } else {
+        alert('Failed to cancel meeting. Please try again.');
+      }
     }
   };
 
@@ -310,8 +325,8 @@ export default function MeetingSchedulePage() {
                     <TableCell>{meeting.organizer_email}</TableCell>
                     <TableCell>
                       <span className={`px-2 py-1 rounded-full text-xs ${
-                        meeting.status === 'confirmed' ? 'bg-green-100 text-green-800' :
-                        meeting.status === 'cancelled' ? 'bg-red-100 text-red-800' :
+                        meeting.status === 'Confirmed' ? 'bg-green-100 text-green-800' :
+                        meeting.status === 'Cancelled' ? 'bg-red-100 text-red-800' :
                         'bg-yellow-100 text-yellow-800'
                       }`}>
                         {meeting.status}
@@ -326,7 +341,7 @@ export default function MeetingSchedulePage() {
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
-                        {meeting.status === 'confirmed' && (
+                        {meeting.status === 'Confirmed' && (
                           <Button
                             variant="outline"
                             size="sm"

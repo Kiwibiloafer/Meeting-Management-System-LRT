@@ -148,6 +148,10 @@ export default function BookMeetingPage() {
         return;
       }
 
+      // Get user ID from token
+      const tokenData = JSON.parse(atob(token.split('.')[1]));
+      const userId = tokenData.id;
+
       // Create meeting
       const meetingResponse = await fetch(`${API_BASE_URL}/meetings`, {
         method: 'POST',
@@ -158,11 +162,13 @@ export default function BookMeetingPage() {
         body: JSON.stringify({
           ...formData,
           id_room: parseInt(formData.id_room),
+          pic_id: userId
         }),
       });
 
       if (!meetingResponse.ok) {
-        throw new Error('Failed to create meeting');
+        const errorData = await meetingResponse.json();
+        throw new Error(errorData.error || 'Failed to create meeting');
       }
 
       const meetingData = await meetingResponse.json();
