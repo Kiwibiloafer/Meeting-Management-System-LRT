@@ -14,6 +14,16 @@ import { Button } from "@/components/ui/button";
 import { format } from 'date-fns';
 import { Edit, Trash2, XCircle, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ArrowLeft } from 'lucide-react';
 
 interface Meeting {
   id: number;
@@ -26,6 +36,16 @@ interface Meeting {
   status: string;
 }
 
+interface Room {
+  id: number;
+  name: string;
+}
+
+interface User {
+  id: number;
+  name: string;
+}
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 const MAX_RETRIES = 3;
 const RETRY_DELAY = 1000; // 1 second
@@ -36,6 +56,8 @@ export default function MeetingSchedulePage() {
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const router = useRouter();
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
 
   const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -115,9 +137,8 @@ export default function MeetingSchedulePage() {
     fetchMeetings();
   };
 
-  const handleEdit = async (id: number) => {
-    // TODO: Implement edit functionality
-    console.log('Edit meeting:', id);
+  const handleEdit = (id: number) => {
+    router.push(`/meetings/edit/${id}`);
   };
 
   const handleDelete = async (id: number) => {
@@ -236,6 +257,46 @@ export default function MeetingSchedulePage() {
   useEffect(() => {
     fetchMeetings();
   }, []);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+          router.push('/login');
+          return;
+        }
+
+        const [roomsRes, usersRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/rooms`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+          }),
+          fetch(`${API_BASE_URL}/users`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+          }),
+        ]);
+        if (!roomsRes.ok || !usersRes.ok) {
+          throw new Error('Failed to fetch form data');
+        }
+        const [roomsData, usersData] = await Promise.all([
+          roomsRes.json(),
+          usersRes.json(),
+        ]);
+        setRooms(roomsData);
+        setUsers(usersData);
+      } catch (error) {
+        console.error('Error fetching data:', error);
+        setError('Failed to load form data');
+      }
+    };
+    fetchData();
+  }, [router]);
 
   if (loading) {
     return (

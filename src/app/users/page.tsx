@@ -123,23 +123,20 @@ export default function UsersPage() {
     }
   };
 
-  const handleEdit = async (id: number) => {
-    // TODO: Implement edit functionality
-    console.log('Edit user:', id);
+  const handleEdit = (id: number) => {
+    router.push(`/users/edit/${id}`);
   };
 
   const handleDelete = async (id: number) => {
+    if (!confirm('Are you sure you want to delete this user?')) {
+      return;
+    }
     try {
       const token = localStorage.getItem('token');
       if (!token) {
         router.push('/login');
         return;
       }
-
-      if (!window.confirm('Are you sure you want to delete this user?')) {
-        return;
-      }
-
       const response = await fetch(`${API_BASE_URL}/users/${id}`, {
         method: 'DELETE',
         headers: {
@@ -147,23 +144,14 @@ export default function UsersPage() {
           'Content-Type': 'application/json',
         },
       });
-
       if (!response.ok) {
         throw new Error('Failed to delete user');
       }
-
-      // Show success message
       alert('User deleted successfully');
-      
-      // Refresh users list
-      await fetchUsers();
+      fetchUsers();
     } catch (error) {
       console.error('Error deleting user:', error);
-      if (error instanceof Error) {
-        alert(error.message);
-      } else {
-        alert('Failed to delete user. Please try again.');
-      }
+      alert('Failed to delete user');
     }
   };
 

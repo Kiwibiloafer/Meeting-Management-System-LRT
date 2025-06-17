@@ -1,0 +1,229 @@
+"use client";
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Edit, Trash2, RefreshCw } from 'lucide-react';
+
+interface Meeting {
+  id: number;
+  title: string;
+  description: string;
+  start_datetime: string;
+  end_datetime: string;
+  room_name: string;
+  organizer_name: string;
+  status: string;
+}
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+
+export default function MeetingsPage() {
+  const router = useRouter();
+  const [meetings, setMeetings] = useState<Meeting[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchMeetings = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        router.push('/login');
+        return;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/meetings`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.status === 401 || response.status === 403) {
+        localStorage.removeItem('token');
+        router.push('/login');
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch meetings');
+      }
+
+      const data = await response.json();
+      setMeetings(data);
+      setError(null);
+    } catch (error) {
+      console.error('Error fetching meetings:', error);
+      setError(error instanceof Error ? error.message : 'Failed to fetch meetings');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEdit = (id: number) => {
+    router.push(`/meetings/edit/${id}`);
+  };
+
+  const handleDelete = async (id: number) => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        router.push('/login');
+        return;
+      }
+
+      if (!window.confirm('Are you sure you want to delete this meeting?')) {
+        return;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/meetings/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete meeting');
+      }
+
+      // Show success message
+      alert('Meeting deleted successfully');
+      
+      // Refresh meetings list
+      await fetchMeetings();
+    } catch (error) {
+      console.error('Error deleting meeting:', error);
+      if (error instanceof Error) {
+        alert(error.message);
+      } else {
+        alert('Failed to delete meeting. Please try again.');
+      }
+    }
+  };
+
+  useEffect(() => {
+    fetchMeetings();
+  }, []);
+
+  if (loading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center h-full">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto mb-4"></div>
+            <div className="text-lg">Loading meetings...</div>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <DashboardLayout>
+        <div className="flex flex-col items-center justify-center h-full space-y-4">
+          <div className="text-red-500 text-center max-w-md">{error}</div>
+          <Button
+            onClick={fetchMeetings}
+            className="flex items-center space-x-2"
+          >
+            <RefreshCw className="h-4 w-4" />
+            <span>Retry</span>
+          </Button>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout>
+      <div className="space-y-6">
+        <div className="flex justify-between items-center">
+          <h1 className="text-3xl font-bold">Meetings</h1>
+          <Button
+            onClick={fetchMeetings}
+            variant="outline"
+            className="flex items-center space-x-2"
+          >
+            <RefreshCw className="h-4 w-4" />
+            <span>Refresh</span>
+          </Button>
+        </div>
+
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Title</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead>Start Time</TableHead>
+                <TableHead>End Time</TableHead>
+                <TableHead>Room</TableHead>
+                <TableHead>Organizer</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {meetings.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} className="text-center py-8 text-gray-500">
+                    No meetings found
+                  </TableCell>
+                </TableRow>
+              ) : (
+                meetings.map((meeting) => (
+                  <TableRow key={meeting.id}>
+                    <TableCell>{meeting.title}</TableCell>
+                    <TableCell>{meeting.description}</TableCell>
+                    <TableCell>{new Date(meeting.start_datetime).toLocaleString()}</TableCell>
+                    <TableCell>{new Date(meeting.end_datetime).toLocaleString()}</TableCell>
+                    <TableCell>{meeting.room_name}</TableCell>
+                    <TableCell>{meeting.organizer_name}</TableCell>
+                    <TableCell>
+                      <span className={`px-2 py-1 rounded-full text-xs ${
+                        meeting.status === 'Confirmed' ? 'bg-green-100 text-green-800' :
+                        'bg-red-100 text-red-800'
+                      }`}>
+                        {meeting.status}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex space-x-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleEdit(meeting.id)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleDelete(meeting.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+} 
