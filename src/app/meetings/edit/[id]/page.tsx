@@ -17,23 +17,25 @@ import { ArrowLeft } from 'lucide-react';
 import { use } from 'react';
 
 interface Room {
-  id: number;
+  id_room: number;
   name: string;
 }
 
 interface User {
-  id: number;
+  id_user: number;
   name: string;
+  email: string;
 }
 
 interface Meeting {
-  id: number;
+  id_meeting: number;
   title: string;
   description: string;
   start_datetime: string;
   end_datetime: string;
   id_room: number;
-  id_user_organizer: number;
+  id_user: number;
+  id_pic: number;
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
@@ -52,7 +54,7 @@ export default function EditMeetingPage({ params }: { params: Promise<{ id: stri
     start_datetime: '',
     end_datetime: '',
     id_room: '',
-    id_user_organizer: '',
+    id_pic: '',
   });
 
   useEffect(() => {
@@ -112,7 +114,7 @@ export default function EditMeetingPage({ params }: { params: Promise<{ id: stri
           start_datetime: formatDate(meetingData.start_datetime),
           end_datetime: formatDate(meetingData.end_datetime),
           id_room: meetingData.id_room.toString(),
-          id_user_organizer: meetingData.id_user_organizer.toString(),
+          id_pic: meetingData.id_pic.toString(),
         });
       } catch (error) {
         console.error('Error fetching data:', error);
@@ -175,10 +177,17 @@ export default function EditMeetingPage({ params }: { params: Promise<{ id: stri
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center h-full">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto mb-4"></div>
-            <div className="text-lg">Loading meeting data...</div>
-          </div>
+          <div className="text-lg">Loading...</div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center h-full">
+          <div className="text-red-500">{error}</div>
         </div>
       </DashboardLayout>
     );
@@ -186,137 +195,127 @@ export default function EditMeetingPage({ params }: { params: Promise<{ id: stri
 
   return (
     <DashboardLayout>
-      <div className="p-8">
-        <div className="flex items-center space-x-4 mb-8">
+      <div className="max-w-4xl mx-auto p-6">
+        <div className="flex items-center mb-6">
           <Button
-            variant="outline"
-            onClick={() => router.push('/meetings')}
-            className="flex items-center space-x-2"
+            variant="ghost"
+            onClick={() => router.back()}
+            className="mr-4"
           >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Back to Meetings</span>
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back
           </Button>
           <h1 className="text-3xl font-bold">Edit Meeting</h1>
         </div>
 
-        {error && (
-          <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded mb-6">
-            {error}
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+              <Label htmlFor="title" className="text-base">Title</Label>
+              <Input
+                id="title"
+                name="title"
+                type="text"
+                value={formData.title}
+                onChange={handleChange}
+                required
+                className="w-full mt-2"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="description" className="text-base">Description</Label>
+              <Input
+                id="description"
+                name="description"
+                type="text"
+                value={formData.description}
+                onChange={handleChange}
+                required
+                className="w-full mt-2"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="start_datetime" className="text-base">Start Time</Label>
+              <Input
+                id="start_datetime"
+                name="start_datetime"
+                type="datetime-local"
+                value={formData.start_datetime}
+                onChange={handleChange}
+                required
+                className="w-full mt-2"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="end_datetime" className="text-base">End Time</Label>
+              <Input
+                id="end_datetime"
+                name="end_datetime"
+                type="datetime-local"
+                value={formData.end_datetime}
+                onChange={handleChange}
+                required
+                className="w-full mt-2"
+              />
+            </div>
           </div>
-        )}
 
-        <div className="bg-white rounded-lg shadow-md p-8">
-          <form onSubmit={handleSubmit} className="space-y-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-6">
-                <div>
-                  <Label htmlFor="title" className="text-base">Title</Label>
-                  <Input
-                    id="title"
-                    name="title"
-                    value={formData.title}
-                    onChange={handleChange}
-                    required
-                    placeholder="Enter meeting title"
-                    className="w-full mt-2"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="description" className="text-base">Description</Label>
-                  <Input
-                    id="description"
-                    name="description"
-                    value={formData.description}
-                    onChange={handleChange}
-                    required
-                    placeholder="Enter meeting description"
-                    className="w-full mt-2"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="start_datetime" className="text-base">Start Time</Label>
-                  <Input
-                    id="start_datetime"
-                    name="start_datetime"
-                    type="datetime-local"
-                    value={formData.start_datetime}
-                    onChange={handleChange}
-                    required
-                    className="w-full mt-2"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="end_datetime" className="text-base">End Time</Label>
-                  <Input
-                    id="end_datetime"
-                    name="end_datetime"
-                    type="datetime-local"
-                    value={formData.end_datetime}
-                    onChange={handleChange}
-                    required
-                    className="w-full mt-2"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-6">
-                <div>
-                  <Label htmlFor="id_room" className="text-base">Room</Label>
-                  <Select
-                    value={formData.id_room}
-                    onValueChange={(value) => handleSelectChange('id_room', value)}
-                  >
-                    <SelectTrigger className="w-full mt-2">
-                      <SelectValue placeholder="Select room" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {rooms.map((room) => (
-                        <SelectItem key={room.id} value={room.id.toString()}>
-                          {room.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <Label htmlFor="id_user_organizer" className="text-base">Organizer</Label>
-                  <Select
-                    value={formData.id_user_organizer}
-                    onValueChange={(value) => handleSelectChange('id_user_organizer', value)}
-                  >
-                    <SelectTrigger className="w-full mt-2">
-                      <SelectValue placeholder="Select organizer" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {users.map((user) => (
-                        <SelectItem key={user.id} value={user.id.toString()}>
-                          {user.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end space-x-4 pt-8">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => router.push('/meetings')}
+          <div className="space-y-6">
+            <div>
+              <Label htmlFor="id_room" className="text-base">Room</Label>
+              <Select
+                value={formData.id_room}
+                onValueChange={(value) => handleSelectChange('id_room', value)}
               >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={loading}>
-                {loading ? 'Updating...' : 'Update Meeting'}
-              </Button>
+                <SelectTrigger className="w-full mt-2">
+                  <SelectValue placeholder="Select room" />
+                </SelectTrigger>
+                <SelectContent>
+                  {rooms.map((room) => (
+                    <SelectItem key={room.id_room} value={room.id_room.toString()}>
+                      {room.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
-          </form>
-        </div>
+
+            <div>
+              <Label htmlFor="id_pic" className="text-base">PIC</Label>
+              <Select
+                value={formData.id_pic}
+                onValueChange={(value) => handleSelectChange('id_pic', value)}
+              >
+                <SelectTrigger className="w-full mt-2">
+                  <SelectValue placeholder="Select PIC" />
+                </SelectTrigger>
+                <SelectContent>
+                  {users.map((user) => (
+                    <SelectItem key={user.id_user} value={user.id_user.toString()}>
+                      {user.name} ({user.email})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="flex justify-end space-x-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => router.back()}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={loading}>
+              {loading ? 'Updating...' : 'Update Meeting'}
+            </Button>
+          </div>
+        </form>
       </div>
     </DashboardLayout>
   );

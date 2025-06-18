@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Edit, Trash2, RefreshCw } from 'lucide-react';
 
 interface Meeting {
-  id: number;
+  id_meeting: number;
   title: string;
   description: string;
   start_datetime: string;
@@ -151,14 +151,22 @@ export default function MeetingsPage() {
       <div className="space-y-6">
         <div className="flex justify-between items-center">
           <h1 className="text-3xl font-bold">Meetings</h1>
-          <Button
-            onClick={fetchMeetings}
-            variant="outline"
-            className="flex items-center space-x-2"
-          >
-            <RefreshCw className="h-4 w-4" />
-            <span>Refresh</span>
-          </Button>
+          <div className="flex space-x-2">
+            <Button
+              onClick={fetchMeetings}
+              variant="outline"
+              className="flex items-center space-x-2"
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span>Refresh</span>
+            </Button>
+            <Button
+              onClick={() => router.push('/book-meeting')}
+              className="flex items-center space-x-2"
+            >
+              + Add Meeting
+            </Button>
+          </div>
         </div>
 
         <div className="rounded-md border">
@@ -184,7 +192,7 @@ export default function MeetingsPage() {
                 </TableRow>
               ) : (
                 meetings.map((meeting) => (
-                  <TableRow key={meeting.id}>
+                  <TableRow key={meeting.id_meeting}>
                     <TableCell>{meeting.title}</TableCell>
                     <TableCell>{meeting.description}</TableCell>
                     <TableCell>{new Date(meeting.start_datetime).toLocaleString()}</TableCell>
@@ -193,7 +201,7 @@ export default function MeetingsPage() {
                     <TableCell>{meeting.organizer_name}</TableCell>
                     <TableCell>
                       <span className={`px-2 py-1 rounded-full text-xs ${
-                        meeting.status === 'Confirmed' ? 'bg-green-100 text-green-800' :
+                        meeting.status === 'confirmed' ? 'bg-green-100 text-green-800' :
                         'bg-red-100 text-red-800'
                       }`}>
                         {meeting.status}
@@ -204,14 +212,14 @@ export default function MeetingsPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => handleEdit(meeting.id)}
+                          onClick={() => handleEdit(meeting.id_meeting)}
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => handleDelete(meeting.id)}
+                          onClick={() => handleDelete(meeting.id_meeting)}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>

@@ -16,12 +16,12 @@ import {
 import { ArrowLeft } from 'lucide-react';
 
 interface Department {
-  id: number;
+  id_department: number;
   name: string;
 }
 
 interface Role {
-  id: number;
+  id_role: number;
   name: string;
 }
 
@@ -39,6 +39,8 @@ export default function AddUserPage() {
     email: '',
     password: '',
     phone: '',
+    NIPP: '',
+    username: '',
     id_department: '',
     id_role: '',
   });
@@ -105,7 +107,12 @@ export default function AddUserPage() {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          id_department: parseInt(formData.id_department),
+          id_role: parseInt(formData.id_role),
+          NIPP: parseInt(formData.NIPP)
+        }),
       });
 
       if (!response.ok) {
@@ -215,6 +222,30 @@ export default function AddUserPage() {
             </div>
 
             <div>
+              <Label htmlFor="NIPP">NIPP</Label>
+              <Input
+                id="NIPP"
+                name="NIPP"
+                value={formData.NIPP}
+                onChange={handleChange}
+                required
+                placeholder="Enter user's NIPP"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="username">Username</Label>
+              <Input
+                id="username"
+                name="username"
+                value={formData.username}
+                onChange={handleChange}
+                required
+                placeholder="Enter user's username"
+              />
+            </div>
+
+            <div>
               <Label htmlFor="department">Department</Label>
               <Select
                 value={formData.id_department}
@@ -225,7 +256,7 @@ export default function AddUserPage() {
                 </SelectTrigger>
                 <SelectContent>
                   {departments.map((dept) => (
-                    <SelectItem key={dept.id} value={dept.id.toString()}>
+                    <SelectItem key={dept.id_department} value={dept.id_department.toString()}>
                       {dept.name}
                     </SelectItem>
                   ))}
@@ -244,7 +275,7 @@ export default function AddUserPage() {
                 </SelectTrigger>
                 <SelectContent>
                   {roles.map((role) => (
-                    <SelectItem key={role.id} value={role.id.toString()}>
+                    <SelectItem key={role.id_role} value={role.id_role.toString()}>
                       {role.name}
                     </SelectItem>
                   ))}

@@ -14,11 +14,11 @@ import { Button } from "@/components/ui/button";
 import { Edit, Trash2 } from 'lucide-react';
 
 interface Room {
-  id: number;
+  id_room: number;
   name: string;
   capacity: number;
   location: string;
-  facilities: string;
+  facility_name?: string;
   status: string;
   current_meeting?: {
     title: string;
@@ -115,12 +115,15 @@ export default function MeetingRoomsPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex justify-between items-center">
+      <div className="p-6">
+        <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold">Meeting Rooms</h1>
+          <Button onClick={() => window.location.href = '/rooms/add'}>
+            Add Room
+          </Button>
         </div>
 
-        <div className="rounded-md border">
+        <div className="bg-white rounded-lg shadow">
           <Table>
             <TableHeader>
               <TableRow>
@@ -135,15 +138,15 @@ export default function MeetingRoomsPage() {
             </TableHeader>
             <TableBody>
               {rooms.map((room) => (
-                <TableRow key={room.id}>
+                <TableRow key={room.id_room}>
                   <TableCell>{room.name}</TableCell>
                   <TableCell>{room.capacity} people</TableCell>
                   <TableCell>{room.location}</TableCell>
-                  <TableCell>{room.facilities}</TableCell>
+                  <TableCell>{room.facility_name || 'N/A'}</TableCell>
                   <TableCell>
                     <span className={`px-2 py-1 rounded-full text-xs ${
-                      room.status === 'Available' ? 'bg-green-100 text-green-800' :
-                      room.status === 'Under Maintenance' ? 'bg-red-100 text-red-800' :
+                      room.status === 'available' ? 'bg-green-100 text-green-800' :
+                      room.status === 'unavailable' ? 'bg-red-100 text-red-800' :
                       'bg-yellow-100 text-yellow-800'
                     }`}>
                       {room.status}
@@ -167,16 +170,16 @@ export default function MeetingRoomsPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handleEdit(room.id)}
+                        onClick={() => handleEdit(room.id_room)}
                       >
-                        <Edit className="h-4 w-4" />
+                        <Edit className="w-4 h-4" />
                       </Button>
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handleDelete(room.id)}
+                        onClick={() => handleDelete(room.id_room)}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
                   </TableCell>

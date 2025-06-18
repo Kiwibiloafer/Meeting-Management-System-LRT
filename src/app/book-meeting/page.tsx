@@ -17,14 +17,14 @@ import {
 import { format } from 'date-fns';
 
 interface Room {
-  id: number;
+  id_room: number;
   name: string;
   capacity: number;
   status: string;
 }
 
 interface User {
-  id: number;
+  id_user: number;
   name: string;
   email: string;
 }
@@ -37,13 +37,13 @@ export default function BookMeetingPage() {
   const [error, setError] = useState<string | null>(null);
   const [availableRooms, setAvailableRooms] = useState<Room[]>([]);
   const [users, setUsers] = useState<User[]>([]);
-  const [selectedAttendees, setSelectedAttendees] = useState<number[]>([]);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     start_datetime: '',
     end_datetime: '',
     id_room: '',
+    id_pic: '',
   });
 
   // Fetch available rooms based on selected datetime
@@ -77,39 +77,7 @@ export default function BookMeetingPage() {
     }
   };
 
-  // Fetch users for attendee selection
-  const fetchUsers = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        router.push('/login');
-        return;
-      }
-
-      const response = await fetch(`${API_BASE_URL}/users`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json',
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch users');
-      }
-
-      const data = await response.json();
-      setUsers(data);
-    } catch (error) {
-      console.error('Error fetching users:', error);
-      setError('Failed to fetch users');
-    }
-  };
-
-  useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  // Handle datetime change
+  // Handle datetime changes
   const handleDateTimeChange = (field: 'start_datetime' | 'end_datetime', value: string) => {
     setFormData(prev => ({
       ...prev,
@@ -117,7 +85,7 @@ export default function BookMeetingPage() {
       id_room: '' // Reset room selection when datetime changes
     }));
 
-    // If both start and end datetime are set, fetch available rooms
+    // Fetch available rooms if both start and end times are set
     if (field === 'start_datetime' && formData.end_datetime) {
       fetchAvailableRooms(value, formData.end_datetime);
     } else if (field === 'end_datetime' && formData.start_datetime) {
@@ -125,15 +93,37 @@ export default function BookMeetingPage() {
     }
   };
 
-  // Handle attendee selection
-  const handleAttendeeChange = (userId: number) => {
-    setSelectedAttendees(prev => {
-      if (prev.includes(userId)) {
-        return prev.filter(id => id !== userId);
+  // Fetch users on component mount
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+          router.push('/login');
+          return;
+        }
+
+        const response = await fetch(`${API_BASE_URL}/users`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json',
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch users');
+        }
+
+        const data = await response.json();
+        setUsers(data);
+      } catch (error) {
+        console.error('Error fetching users:', error);
+        setError('Failed to fetch users');
       }
-      return [...prev, userId];
-    });
-  };
+    };
+
+    fetchUsers();
+  }, [router]);
 
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
@@ -148,10 +138,6 @@ export default function BookMeetingPage() {
         return;
       }
 
-      // Get user ID from token
-      const tokenData = JSON.parse(atob(token.split('.')[1]));
-      const userId = tokenData.id;
-
       // Create meeting
       const meetingResponse = await fetch(`${API_BASE_URL}/meetings`, {
         method: 'POST',
@@ -162,7 +148,7 @@ export default function BookMeetingPage() {
         body: JSON.stringify({
           ...formData,
           id_room: parseInt(formData.id_room),
-          pic_id: userId
+          id_pic: parseInt(formData.id_pic)
         }),
       });
 
@@ -173,26 +159,8 @@ export default function BookMeetingPage() {
 
       const meetingData = await meetingResponse.json();
 
-      // Add attendees
-      if (selectedAttendees.length > 0) {
-        const attendeesResponse = await fetch(`${API_BASE_URL}/meetings/${meetingData.id}/attendees`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            attendees: selectedAttendees,
-          }),
-        });
-
-        if (!attendeesResponse.ok) {
-          throw new Error('Failed to add attendees');
-        }
-      }
-
-      // Redirect to meeting schedule page
-      router.push('/meeting-schedule');
+      // Redirect to meetings page
+      router.push('/meetings');
     } catch (error) {
       console.error('Error creating meeting:', error);
       setError(error instanceof Error ? error.message : 'Failed to create meeting');
@@ -203,18 +171,19 @@ export default function BookMeetingPage() {
 
   return (
     <DashboardLayout>
-      <div className="max-w-2xl mx-auto p-6">
-        <h1 className="text-2xl font-bold mb-6">Book a Meeting</h1>
-        
+      <div className="max-w-4xl mx-auto p-6">
+        <h1 className="text-3xl font-bold mb-8">Book a Meeting</h1>
+
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <Label htmlFor="title">Meeting Title</Label>
+              <Label htmlFor="title">Title</Label>
               <Input
                 id="title"
                 value={formData.title}
                 onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                 required
+                placeholder="Enter meeting title"
               />
             </div>
 
@@ -225,35 +194,34 @@ export default function BookMeetingPage() {
                 value={formData.description}
                 onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                 required
+                placeholder="Enter meeting description"
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="start_datetime">Start Date & Time</Label>
-                <Input
-                  id="start_datetime"
-                  type="datetime-local"
-                  value={formData.start_datetime}
-                  onChange={(e) => handleDateTimeChange('start_datetime', e.target.value)}
-                  required
-                />
-              </div>
-
-              <div>
-                <Label htmlFor="end_datetime">End Date & Time</Label>
-                <Input
-                  id="end_datetime"
-                  type="datetime-local"
-                  value={formData.end_datetime}
-                  onChange={(e) => handleDateTimeChange('end_datetime', e.target.value)}
-                  required
-                />
-              </div>
+            <div>
+              <Label htmlFor="start_datetime">Start Time</Label>
+              <Input
+                id="start_datetime"
+                type="datetime-local"
+                value={formData.start_datetime}
+                onChange={(e) => handleDateTimeChange('start_datetime', e.target.value)}
+                required
+              />
             </div>
 
             <div>
-              <Label htmlFor="room">Room</Label>
+              <Label htmlFor="end_datetime">End Time</Label>
+              <Input
+                id="end_datetime"
+                type="datetime-local"
+                value={formData.end_datetime}
+                onChange={(e) => handleDateTimeChange('end_datetime', e.target.value)}
+                required
+              />
+            </div>
+
+            <div>
+              <Label>Room</Label>
               <Select
                 value={formData.id_room}
                 onValueChange={(value) => setFormData(prev => ({ ...prev, id_room: value }))}
@@ -264,7 +232,7 @@ export default function BookMeetingPage() {
                 </SelectTrigger>
                 <SelectContent>
                   {availableRooms.map((room) => (
-                    <SelectItem key={room.id} value={room.id.toString()}>
+                    <SelectItem key={room.id_room} value={room.id_room.toString()}>
                       {room.name} (Capacity: {room.capacity})
                     </SelectItem>
                   ))}
@@ -278,17 +246,17 @@ export default function BookMeetingPage() {
             </div>
 
             <div>
-              <Label>Organizer</Label>
+              <Label>PIC (Person In Charge)</Label>
               <Select
-                value={selectedAttendees[0]?.toString() || ''}
-                onValueChange={(value) => setSelectedAttendees([parseInt(value)])}
+                value={formData.id_pic}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, id_pic: value }))}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select an organizer" />
+                  <SelectValue placeholder="Select a PIC" />
                 </SelectTrigger>
                 <SelectContent>
                   {users.map((user) => (
-                    <SelectItem key={user.id} value={user.id.toString()}>
+                    <SelectItem key={user.id_user} value={user.id_user.toString()}>
                       {user.name} ({user.email})
                     </SelectItem>
                   ))}
@@ -305,14 +273,11 @@ export default function BookMeetingPage() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => router.push('/meeting-schedule')}
+              onClick={() => router.push('/meetings')}
             >
               Cancel
             </Button>
-            <Button
-              type="submit"
-              disabled={loading || !formData.id_room}
-            >
+            <Button type="submit" disabled={loading}>
               {loading ? 'Creating...' : 'Create Meeting'}
             </Button>
           </div>

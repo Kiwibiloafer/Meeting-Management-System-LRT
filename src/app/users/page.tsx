@@ -15,7 +15,7 @@ import { Edit, Trash2, RefreshCw } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 interface User {
-  id: number;
+  id_user: number;
   name: string;
   email: string;
   phone: string;
@@ -26,12 +26,12 @@ interface User {
 }
 
 interface Department {
-  id: number;
+  id_department: number;
   name: string;
 }
 
 interface Role {
-  id: number;
+  id_role: number;
   name: string;
 }
 
@@ -242,7 +242,7 @@ export default function UsersPage() {
                 </TableRow>
               ) : (
                 users.map((user) => (
-                  <TableRow key={user.id}>
+                  <TableRow key={user.id_user}>
                     <TableCell>{user.name}</TableCell>
                     <TableCell>{user.email}</TableCell>
                     <TableCell>{user.phone}</TableCell>
@@ -261,14 +261,14 @@ export default function UsersPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => handleEdit(user.id)}
+                          onClick={() => handleEdit(user.id_user)}
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => handleDelete(user.id)}
+                          onClick={() => handleDelete(user.id_user)}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>

@@ -6,22 +6,24 @@ import { MeetingCard } from '@/components/dashboard/MeetingCard';
 import { RoomCard } from '@/components/dashboard/RoomCard';
 
 interface Meeting {
-  id: number;
+  id_meeting: number;
   title: string;
   description: string;
   start_datetime: string;
   end_datetime: string;
   room_name: string;
   organizer_name: string;
+  pic_name?: string;
   status: string;
 }
 
 interface Room {
-  id: number;
+  id_room: number;
   name: string;
   capacity: number;
   location: string;
-  facilities: string;
+  facility_name?: string;
+  status: string;
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
@@ -179,7 +181,7 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {upcomingMeetings.map((meeting) => (
               <MeetingCard
-                key={meeting.id}
+                key={meeting.id_meeting}
                 title={meeting.title}
                 description={meeting.description}
                 startDatetime={meeting.start_datetime}
@@ -197,7 +199,7 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {todayMeetings.map((meeting) => (
               <MeetingCard
-                key={meeting.id}
+                key={meeting.id_meeting}
                 title={meeting.title}
                 description={meeting.description}
                 startDatetime={meeting.start_datetime}
@@ -215,11 +217,11 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {availableRooms.map((room) => (
               <RoomCard
-                key={room.id}
+                key={room.id_room}
                 name={room.name}
                 capacity={room.capacity}
                 location={room.location}
-                facilities={room.facilities}
+                facilities={room.facility_name || ''}
               />
             ))}
           </div>

@@ -18,8 +18,8 @@ const navItems = [
     icon: LayoutDashboard
   },
   {
-    title: 'Meeting Schedule',
-    href: '/meeting-schedule',
+    title: 'Meetings',
+    href: '/meetings',
     icon: Calendar
   },
   {
