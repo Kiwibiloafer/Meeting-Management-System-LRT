@@ -9,7 +9,7 @@ interface MeetingCardProps {
   startDatetime: string;
   endDatetime: string;
   roomName: string;
-  organizerEmail: string;
+  organizerName: string;
 }
 
 export function MeetingCard({
@@ -18,7 +18,7 @@ export function MeetingCard({
   startDatetime,
   endDatetime,
   roomName,
-  organizerEmail,
+  organizerName,
 }: MeetingCardProps) {
   return (
     <div className="bg-white rounded-lg shadow p-4 space-y-3">
@@ -39,7 +39,7 @@ export function MeetingCard({
         </div>
         <div className="flex items-center text-sm text-gray-500">
           <User className="w-4 h-4 mr-2" />
-          {organizerEmail}
+          {organizerName}
         </div>
       </div>
     </div>

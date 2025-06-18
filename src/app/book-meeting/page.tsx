@@ -278,23 +278,22 @@ export default function BookMeetingPage() {
             </div>
 
             <div>
-              <Label>Attendees</Label>
-              <div className="mt-2 space-y-2">
-                {users.map((user) => (
-                  <div key={user.id} className="flex items-center space-x-2">
-                    <input
-                      type="checkbox"
-                      id={`user-${user.id}`}
-                      checked={selectedAttendees.includes(user.id)}
-                      onChange={() => handleAttendeeChange(user.id)}
-                      className="rounded border-gray-300"
-                    />
-                    <label htmlFor={`user-${user.id}`}>
+              <Label>Organizer</Label>
+              <Select
+                value={selectedAttendees[0]?.toString() || ''}
+                onValueChange={(value) => setSelectedAttendees([parseInt(value)])}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select an organizer" />
+                </SelectTrigger>
+                <SelectContent>
+                  {users.map((user) => (
+                    <SelectItem key={user.id} value={user.id.toString()}>
                       {user.name} ({user.email})
-                    </label>
-                  </div>
-                ))}
-              </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 

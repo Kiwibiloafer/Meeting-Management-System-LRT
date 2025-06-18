@@ -32,7 +32,7 @@ interface Meeting {
   start_datetime: string;
   end_datetime: string;
   room_name: string;
-  organizer_email: string;
+  organizer_name: string;
   status: string;
 }
 
@@ -383,7 +383,7 @@ export default function MeetingSchedulePage() {
                     <TableCell>{format(new Date(meeting.start_datetime), 'PPp')}</TableCell>
                     <TableCell>{format(new Date(meeting.end_datetime), 'PPp')}</TableCell>
                     <TableCell>{meeting.room_name}</TableCell>
-                    <TableCell>{meeting.organizer_email}</TableCell>
+                    <TableCell>{meeting.organizer_name}</TableCell>
                     <TableCell>
                       <span className={`px-2 py-1 rounded-full text-xs ${
                         meeting.status === 'Confirmed' ? 'bg-green-100 text-green-800' :

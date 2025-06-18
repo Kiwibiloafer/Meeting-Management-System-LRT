@@ -12,7 +12,8 @@ interface Meeting {
   start_datetime: string;
   end_datetime: string;
   room_name: string;
-  organizer_email: string;
+  organizer_name: string;
+  status: string;
 }
 
 interface Room {
@@ -184,7 +185,7 @@ export default function DashboardPage() {
                 startDatetime={meeting.start_datetime}
                 endDatetime={meeting.end_datetime}
                 roomName={meeting.room_name}
-                organizerEmail={meeting.organizer_email}
+                organizerName={meeting.organizer_name}
               />
             ))}
           </div>
@@ -202,7 +203,7 @@ export default function DashboardPage() {
                 startDatetime={meeting.start_datetime}
                 endDatetime={meeting.end_datetime}
                 roomName={meeting.room_name}
-                organizerEmail={meeting.organizer_email}
+                organizerName={meeting.organizer_name}
               />
             ))}
           </div>
