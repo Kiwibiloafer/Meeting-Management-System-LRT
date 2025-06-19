@@ -49,7 +49,8 @@ export default function MeetingRoomsPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to fetch rooms');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to fetch rooms');
       }
 
       const data = await response.json();
@@ -63,11 +64,19 @@ export default function MeetingRoomsPage() {
   };
 
   const handleEdit = async (id: number) => {
-    // TODO: Implement edit functionality
-    console.log('Edit room:', id);
+    // Redirect to edit page
+    window.location.href = `/rooms/edit/${id}`;
   };
 
   const handleDelete = async (id: number) => {
+    // Konfirmasi sebelum delete
+    const room = rooms.find(r => r.id_room === id);
+    const roomName = room?.name || `Room ${id}`;
+    
+    if (!confirm(`Are you sure you want to delete "${roomName}"? This action cannot be undone.`)) {
+      return;
+    }
+
     try {
       const token = localStorage.getItem('token');
       const response = await fetch(`${API_BASE_URL}/rooms/${id}`, {
@@ -78,11 +87,18 @@ export default function MeetingRoomsPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete room');
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to delete room');
       }
 
+      // Clear any previous errors
+      setError(null);
+      
       // Refresh rooms list
       fetchRooms();
+      
+      // Show success message (optional)
+      alert(`Room "${roomName}" deleted successfully!`);
     } catch (error) {
       console.error('Error deleting room:', error);
       setError(error instanceof Error ? error.message : 'Failed to delete room');
@@ -103,16 +119,6 @@ export default function MeetingRoomsPage() {
     );
   }
 
-  if (error) {
-    return (
-      <DashboardLayout>
-        <div className="flex items-center justify-center h-full">
-          <div className="text-red-500">{error}</div>
-        </div>
-      </DashboardLayout>
-    );
-  }
-
   return (
     <DashboardLayout>
       <div className="p-6">
@@ -122,6 +128,19 @@ export default function MeetingRoomsPage() {
             Add Room
           </Button>
         </div>
+
+        {/* Error Message */}
+        {error && (
+          <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded flex justify-between items-center">
+            <span>{error}</span>
+            <button 
+              onClick={() => setError(null)}
+              className="text-red-700 hover:text-red-900 font-bold"
+            >
+              ×
+            </button>
+          </div>
+        )}
 
         <div className="bg-white rounded-lg shadow">
           <Table>

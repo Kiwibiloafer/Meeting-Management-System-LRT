@@ -1,0 +1,352 @@
+"use client";
+
+import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ArrowLeft } from 'lucide-react';
+
+interface Facility {
+  id_facilities: number;
+  name: string;
+}
+
+interface Room {
+  id_room: number;
+  name: string;
+  capacity: number;
+  location: string;
+  status: string;
+  id_facilities: string;
+}
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+
+export default function EditRoomPage() {
+  const params = useParams();
+  const roomId = params.id as string;
+
+  const [facilities, setFacilities] = useState<Facility[]>([]);
+  const [selectedFacilities, setSelectedFacilities] = useState<number[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  const [formData, setFormData] = useState({
+    name: '',
+    capacity: '',
+    location: '',
+    status: 'available'
+  });
+
+  // Fetch facilities
+  const fetchFacilities = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        window.location.href = '/login';
+        return;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/facilities`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to fetch facilities');
+      }
+
+      const data = await response.json();
+      setFacilities(data);
+    } catch (error) {
+      console.error('Error fetching facilities:', error);
+      setError(error instanceof Error ? error.message : 'Failed to load facilities');
+    }
+  };
+
+  // Fetch room data
+  const fetchRoom = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        window.location.href = '/login';
+        return;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/rooms/${roomId}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to fetch room');
+      }
+
+      const room: Room = await response.json();
+      
+      // Set form data
+      setFormData({
+        name: room.name,
+        capacity: room.capacity.toString(),
+        location: room.location,
+        status: room.status
+      });
+
+      // Set selected facilities
+      if (room.id_facilities) {
+        const facilityIds = room.id_facilities.split(',').map(id => parseInt(id.trim()));
+        setSelectedFacilities(facilityIds);
+      }
+
+    } catch (error) {
+      console.error('Error fetching room:', error);
+      setError(error instanceof Error ? error.message : 'Failed to load room data');
+    } finally {
+      setInitialLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchFacilities();
+    fetchRoom();
+  }, [roomId]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleFacilityToggle = (facilityId: number) => {
+    setSelectedFacilities(prev => {
+      if (prev.includes(facilityId)) {
+        return prev.filter(id => id !== facilityId);
+      } else {
+        return [...prev, facilityId];
+      }
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        window.location.href = '/login';
+        return;
+      }
+
+      // Validate form
+      if (!formData.name || !formData.capacity || !formData.location) {
+        throw new Error('Please fill in all required fields');
+      }
+
+      if (selectedFacilities.length === 0) {
+        throw new Error('Please select at least one facility');
+      }
+
+      const roomData = {
+        ...formData,
+        capacity: parseInt(formData.capacity),
+        id_facilities: selectedFacilities.join(', ')
+      };
+
+      const response = await fetch(`${API_BASE_URL}/rooms/${roomId}`, {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(roomData),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to update room');
+      }
+
+      setSuccess('Room updated successfully!');
+
+      // Redirect after 2 seconds
+      setTimeout(() => {
+        window.location.href = '/meeting-rooms';
+      }, 2000);
+
+    } catch (error) {
+      console.error('Error updating room:', error);
+      setError(error instanceof Error ? error.message : 'Failed to update room');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (initialLoading) {
+    return (
+      <DashboardLayout>
+        <div className="flex items-center justify-center h-full">
+          <div className="text-lg">Loading room data...</div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  return (
+    <DashboardLayout>
+      <div className="p-6">
+        <div className="max-w-2xl mx-auto">
+          {/* Header */}
+          <div className="flex items-center mb-6">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.location.href = '/meeting-rooms'}
+              className="mr-4"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back
+            </Button>
+            <h1 className="text-3xl font-bold">Edit Room</h1>
+          </div>
+
+          {/* Error Message */}
+          {error && (
+            <div className="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded flex justify-between items-center">
+              <span>{error}</span>
+              <button 
+                onClick={() => setError(null)}
+                className="text-red-700 hover:text-red-900 font-bold"
+              >
+                ×
+              </button>
+            </div>
+          )}
+
+          {/* Success Message */}
+          {success && (
+            <div className="mb-4 p-4 bg-green-100 border border-green-400 text-green-700 rounded">
+              {success}
+            </div>
+          )}
+
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="bg-white rounded-lg shadow p-6 space-y-6">
+            {/* Room Name */}
+            <div>
+              <Label htmlFor="name">Room Name *</Label>
+              <Input
+                id="name"
+                name="name"
+                type="text"
+                value={formData.name}
+                onChange={handleInputChange}
+                placeholder="Enter room name"
+                required
+              />
+            </div>
+
+            {/* Capacity */}
+            <div>
+              <Label htmlFor="capacity">Capacity *</Label>
+              <Input
+                id="capacity"
+                name="capacity"
+                type="number"
+                min="1"
+                value={formData.capacity}
+                onChange={handleInputChange}
+                placeholder="Enter capacity"
+                required
+              />
+            </div>
+
+            {/* Location */}
+            <div>
+              <Label htmlFor="location">Location *</Label>
+              <Input
+                id="location"
+                name="location"
+                type="text"
+                value={formData.location}
+                onChange={handleInputChange}
+                placeholder="Enter location (e.g., 2nd Floor)"
+                required
+              />
+            </div>
+
+            {/* Status */}
+            <div>
+              <Label htmlFor="status">Status</Label>
+              <select
+                id="status"
+                name="status"
+                value={formData.status}
+                onChange={handleInputChange}
+                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="available">Available</option>
+                <option value="unavailable">Unavailable</option>
+              </select>
+            </div>
+
+            {/* Facilities */}
+            <div>
+              <Label>Facilities *</Label>
+              <div className="mt-2 space-y-2">
+                {facilities.map((facility) => (
+                  <div key={facility.id_facilities} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={`facility-${facility.id_facilities}`}
+                      checked={selectedFacilities.includes(facility.id_facilities)}
+                      onCheckedChange={() => handleFacilityToggle(facility.id_facilities)}
+                    />
+                    <Label 
+                      htmlFor={`facility-${facility.id_facilities}`}
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      {facility.name}
+                    </Label>
+                  </div>
+                ))}
+              </div>
+              {facilities.length === 0 && (
+                <p className="text-sm text-gray-500 mt-1">Loading facilities...</p>
+              )}
+            </div>
+
+            {/* Submit Button */}
+            <div className="flex justify-end space-x-4 pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => window.location.href = '/meeting-rooms'}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={loading}
+              >
+                {loading ? 'Updating...' : 'Update Room'}
+              </Button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+} 
