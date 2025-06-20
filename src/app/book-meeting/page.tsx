@@ -14,7 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { format } from 'date-fns';
+import { format, addMinutes, format as formatDate, setHours, setMinutes } from 'date-fns';
 
 interface Room {
   id_room: number;
@@ -27,6 +27,13 @@ interface User {
   id_user: number;
   name: string;
   email: string;
+}
+
+interface Meeting {
+  id_meeting: number;
+  id_room: number;
+  start_datetime: string;
+  end_datetime: string;
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
@@ -45,6 +52,25 @@ export default function BookMeetingPage() {
     id_room: '',
     id_pic: '',
   });
+  const [date, setDate] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [allRooms, setAllRooms] = useState<Room[]>([]);
+  const [roomMeetings, setRoomMeetings] = useState<Record<number, Meeting[]>>({});
+
+  // Helper: generate 24h time options (00:00 - 23:30, interval 30m)
+  const generateTimeOptions = () => {
+    const options: string[] = [];
+    for (let h = 0; h < 24; h++) {
+      for (let m = 0; m < 60; m += 30) {
+        const hour = h.toString().padStart(2, '0');
+        const min = m.toString().padStart(2, '0');
+        options.push(`${hour}:${min}`);
+      }
+    }
+    return options;
+  };
+  const timeOptions = generateTimeOptions();
 
   // Fetch available rooms based on selected datetime
   const fetchAvailableRooms = async (start: string, end: string) => {
@@ -77,21 +103,37 @@ export default function BookMeetingPage() {
     }
   };
 
-  // Handle datetime changes
-  const handleDateTimeChange = (field: 'start_datetime' | 'end_datetime', value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [field]: value,
-      id_room: '' // Reset room selection when datetime changes
-    }));
+  // Fetch all rooms (not just available)
+  useEffect(() => {
+    const fetchRooms = async () => {
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) {
+          router.push('/login');
+          return;
+        }
+        const response = await fetch(`${API_BASE_URL}/rooms`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        if (!response.ok) throw new Error('Failed to fetch rooms');
+        const data = await response.json();
+        setAllRooms(data);
+      } catch (error) {
+        setError('Failed to fetch rooms');
+      }
+    };
+    fetchRooms();
+  }, [router]);
 
-    // Fetch available rooms if both start and end times are set
-    if (field === 'start_datetime' && formData.end_datetime) {
-      fetchAvailableRooms(value, formData.end_datetime);
-    } else if (field === 'end_datetime' && formData.start_datetime) {
-      fetchAvailableRooms(formData.start_datetime, value);
+  // Update formData when date/startTime/endTime berubah
+  useEffect(() => {
+    if (date && startTime && endTime) {
+      const start = `${date}T${startTime}`;
+      const end = `${date}T${endTime}`;
+      setFormData(prev => ({ ...prev, start_datetime: start, end_datetime: end, id_room: '' }));
+      fetchAvailableRooms(start, end);
     }
-  };
+  }, [date, startTime, endTime]);
 
   // Fetch users on component mount
   useEffect(() => {
@@ -125,11 +167,82 @@ export default function BookMeetingPage() {
     fetchUsers();
   }, [router]);
 
+  // Fetch meetings for all rooms on selected date
+  useEffect(() => {
+    const fetchMeetingsForRooms = async () => {
+      if (!date) return;
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) return;
+        // Ambil semua meeting pada tanggal itu
+        const response = await fetch(`${API_BASE_URL}/meetings/by-date?date=${date}`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        if (!response.ok) return;
+        const data: Meeting[] = await response.json();
+        // Filter hanya yang tanggalnya sama (sebenarnya sudah difilter di backend)
+        const meetingsByRoom: Record<number, Meeting[]> = {};
+        data.forEach(mtg => {
+          if (!meetingsByRoom[mtg.id_room]) meetingsByRoom[mtg.id_room] = [];
+          meetingsByRoom[mtg.id_room].push(mtg);
+        });
+        setRoomMeetings(meetingsByRoom);
+      } catch {}
+    };
+    fetchMeetingsForRooms();
+  }, [date]);
+
+  // Helper: Menampilkan jadwal ruangan dengan warna
+  function getRoomSchedule(roomId: number): React.ReactNode {
+    const meetings = (roomMeetings[roomId] || [])
+      .map(mtg => ({
+        start: mtg.start_datetime.slice(11, 16),
+        end: mtg.end_datetime.slice(11, 16)
+      }))
+      .sort((a, b) => a.start.localeCompare(b.start));
+
+    if (meetings.length === 0) {
+      return <span className="text-green-600">All day free</span>;
+    }
+
+    const schedule: React.ReactNode[] = [];
+    let lastEnd = "00:00";
+
+    meetings.forEach((mtg, index) => {
+      // Slot kosong sebelum meeting
+      if (mtg.start > lastEnd) {
+        schedule.push(<span key={`free-${index}`} className="text-green-600">{lastEnd}-{mtg.start}</span>);
+      }
+      // Slot terisi
+      schedule.push(<span key={`booked-${index}`} className="text-red-500">{mtg.start}-{mtg.end}</span>);
+      lastEnd = mtg.end > lastEnd ? mtg.end : lastEnd;
+    });
+
+    // Slot kosong setelah meeting terakhir
+    if (lastEnd < "24:00") {
+      schedule.push(<span key="free-end" className="text-green-600">{lastEnd}-24:00</span>);
+    }
+    
+    return schedule.reduce((prev, curr) => <>{prev}, {curr}</>);
+  }
+
   // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+
+    // Validasi id_room dan id_pic
+    if (!formData.id_room || isNaN(Number(formData.id_room))) {
+      setError('Please select a valid room.');
+      setLoading(false);
+      return;
+    }
+    if (!formData.id_pic || isNaN(Number(formData.id_pic))) {
+      setError('Please select a valid PIC.');
+      setLoading(false);
+      return;
+    }
 
     try {
       const token = localStorage.getItem('token');
@@ -199,25 +312,42 @@ export default function BookMeetingPage() {
             </div>
 
             <div>
-              <Label htmlFor="start_datetime">Start Time</Label>
+              <Label htmlFor="date">Date</Label>
               <Input
-                id="start_datetime"
-                type="datetime-local"
-                value={formData.start_datetime}
-                onChange={(e) => handleDateTimeChange('start_datetime', e.target.value)}
+                id="date"
+                type="date"
+                value={date}
+                onChange={e => setDate(e.target.value)}
                 required
               />
             </div>
 
             <div>
-              <Label htmlFor="end_datetime">End Time</Label>
-              <Input
-                id="end_datetime"
-                type="datetime-local"
-                value={formData.end_datetime}
-                onChange={(e) => handleDateTimeChange('end_datetime', e.target.value)}
-                required
-              />
+              <Label htmlFor="start_time">Start Time</Label>
+              <Select value={startTime} onValueChange={setStartTime} disabled={!date}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select start time" />
+                </SelectTrigger>
+                <SelectContent>
+                  {timeOptions.map((t) => (
+                    <SelectItem key={t} value={t}>{t}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="end_time">End Time</Label>
+              <Select value={endTime} onValueChange={setEndTime} disabled={!date || !startTime}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select end time" />
+                </SelectTrigger>
+                <SelectContent>
+                  {timeOptions.filter(t => t > startTime).map((t) => (
+                    <SelectItem key={t} value={t}>{t}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div>
@@ -225,24 +355,31 @@ export default function BookMeetingPage() {
               <Select
                 value={formData.id_room}
                 onValueChange={(value) => setFormData(prev => ({ ...prev, id_room: value }))}
-                disabled={!formData.start_datetime || !formData.end_datetime}
+                disabled={!date || !startTime || !endTime}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select a room" />
                 </SelectTrigger>
                 <SelectContent>
-                  {availableRooms.map((room) => (
+                  {/* Available rooms at top, unavailable below and disabled */}
+                  {allRooms
+                    .filter(r => availableRooms.some(a => a.id_room === r.id_room))
+                    .map(room => (
                     <SelectItem key={room.id_room} value={room.id_room.toString()}>
                       {room.name} (Capacity: {room.capacity})
+                      <span className="ml-2 text-xs">({getRoomSchedule(room.id_room)})</span>
+                      </SelectItem>
+                    ))}
+                  {allRooms
+                    .filter(r => !availableRooms.some(a => a.id_room === r.id_room))
+                    .map(room => (
+                      <SelectItem key={room.id_room} value={room.id_room.toString()} disabled>
+                        {room.name} (Unavailable)
+                        <span className="ml-2 text-xs text-gray-400">({getRoomSchedule(room.id_room)})</span>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {!formData.start_datetime || !formData.end_datetime ? (
-                <p className="text-sm text-gray-500 mt-1">
-                  Please select start and end time first to see available rooms
-                </p>
-              ) : null}
             </div>
 
             <div>
