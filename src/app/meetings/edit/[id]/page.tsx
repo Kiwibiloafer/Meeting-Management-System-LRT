@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -13,12 +14,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ArrowLeft } from 'lucide-react';
-import { use } from 'react';
+import { format } from 'date-fns';
 
 interface Room {
   id_room: number;
   name: string;
+  capacity: number;
+  status: string;
 }
 
 interface User {
@@ -29,25 +31,22 @@ interface User {
 
 interface Meeting {
   id_meeting: number;
-  title: string;
-  description: string;
+  id_room: number;
   start_datetime: string;
   end_datetime: string;
-  id_room: number;
-  id_user: number;
-  id_pic: number;
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
-export default function EditMeetingPage({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = use(params);
+export default function EditMeetingPage() {
   const router = useRouter();
-  const [rooms, setRooms] = useState<Room[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const params = useParams();
+  const meetingId = params.id as string;
 
+  const [loading, setLoading] = useState(true);
+  const [formLoading, setFormLoading] = useState(true); // New state for secondary data
+  const [error, setError] = useState<string | null>(null);
+  const [users, setUsers] = useState<User[]>([]);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -56,128 +55,222 @@ export default function EditMeetingPage({ params }: { params: Promise<{ id: stri
     id_room: '',
     id_pic: '',
   });
+  const [date, setDate] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [allRooms, setAllRooms] = useState<Room[]>([]);
+  const [roomMeetings, setRoomMeetings] = useState<Record<number, Meeting[]>>({});
 
+  // Generate 24h time options
+  const generateTimeOptions = () => {
+    const options: string[] = [];
+    for (let h = 0; h < 24; h++) {
+      for (let m = 0; m < 60; m += 30) {
+        options.push(`${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`);
+      }
+    }
+    return options;
+  };
+  const timeOptions = generateTimeOptions();
+
+  // Step 1: Fetch primary meeting data first for a faster initial load
   useEffect(() => {
-    const fetchData = async () => {
+    if (!meetingId) {
+        setLoading(false);
+        setError("Meeting ID not found.");
+        return;
+    };
+    
+    const fetchPrimaryData = async () => {
+      try {
+        console.log("Step 1: Fetching primary meeting data...");
+        const token = localStorage.getItem('token');
+        if (!token) {
+          router.push('/login');
+          return;
+        }
+        
+        const headers = { 'Authorization': `Bearer ${token}` };
+        const meetingRes = await fetch(`${API_BASE_URL}/meetings/${meetingId}`, { headers });
+
+        if (!meetingRes.ok) throw new Error('Failed to fetch meeting data. You may not have permission to edit this meeting.');
+        
+        const meetingData = await meetingRes.json();
+        console.log("Primary data fetched successfully:", meetingData);
+        
+        setFormData({
+          title: meetingData.title,
+          description: meetingData.description,
+          start_datetime: meetingData.start_datetime,
+          end_datetime: meetingData.end_datetime,
+          id_room: meetingData.id_room.toString(),
+          id_pic: meetingData.id_pic.toString(),
+        });
+
+        const startDate = new Date(meetingData.start_datetime);
+        setDate(format(startDate, 'yyyy-MM-dd'));
+        setStartTime(format(startDate, 'HH:mm'));
+        setEndTime(format(new Date(meetingData.end_datetime), 'HH:mm'));
+        
+      } catch (error) {
+        console.error("Error fetching primary data:", error);
+        setError(error instanceof Error ? error.message : 'Failed to load core meeting data');
+      } finally {
+        console.log("Primary data loading finished. Rendering form...");
+        setLoading(false); // Stop main loading, show the form
+      }
+    };
+    fetchPrimaryData();
+  }, [meetingId, router]);
+  
+  // Step 2: Fetch secondary data (rooms, users, schedule) in the background
+  useEffect(() => {
+    if (!date) return; // Don't run until the date is set from primary data
+
+    const fetchSecondaryData = async () => {
+      console.log("Step 2: Fetching secondary data (rooms, users, schedule)...");
+      setFormLoading(true);
       try {
         const token = localStorage.getItem('token');
         if (!token) {
           router.push('/login');
           return;
         }
+        const headers = { 'Authorization': `Bearer ${token}` };
 
-        // Fetch meeting data
-        const meetingResponse = await fetch(`${API_BASE_URL}/meetings/${resolvedParams.id}`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        });
-        if (!meetingResponse.ok) {
-          throw new Error('Failed to fetch meeting data');
-        }
-        const meetingData = await meetingResponse.json();
-
-        // Format dates for datetime-local input
-        const formatDate = (dateString: string) => {
-          const date = new Date(dateString);
-          return date.toISOString().slice(0, 16); // Format: YYYY-MM-DDTHH:mm
-        };
-
-        // Fetch rooms and users
-        const [roomsRes, usersRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/rooms`, {
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Content-Type': 'application/json',
-            },
-          }),
-          fetch(`${API_BASE_URL}/users`, {
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Content-Type': 'application/json',
-            },
-          }),
+        const [roomsRes, usersRes, scheduleRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/rooms`, { headers }),
+          fetch(`${API_BASE_URL}/users`, { headers }),
+          fetch(`${API_BASE_URL}/meetings/by-date?date=${date}`, { headers }),
         ]);
-        if (!roomsRes.ok || !usersRes.ok) {
-          throw new Error('Failed to fetch form data');
-        }
-        const [roomsData, usersData] = await Promise.all([
-          roomsRes.json(),
-          usersRes.json(),
-        ]);
-        setRooms(roomsData);
+
+        if (!roomsRes.ok) throw new Error('Failed to fetch rooms');
+        if (!usersRes.ok) throw new Error('Failed to fetch users');
+        
+        const roomsData = await roomsRes.json();
+        const usersData = await usersRes.json();
+        setAllRooms(roomsData);
         setUsers(usersData);
-        setFormData({
-          title: meetingData.title,
-          description: meetingData.description,
-          start_datetime: formatDate(meetingData.start_datetime),
-          end_datetime: formatDate(meetingData.end_datetime),
-          id_room: meetingData.id_room.toString(),
-          id_pic: meetingData.id_pic.toString(),
-        });
+        console.log("Rooms and users fetched.");
+        
+        if (scheduleRes.ok) {
+            const scheduleData: Meeting[] = await scheduleRes.json();
+            console.log("Schedule data fetched:", scheduleData);
+            const meetingsByRoom: Record<number, Meeting[]> = {};
+            scheduleData.forEach(mtg => {
+              if (!meetingsByRoom[mtg.id_room]) meetingsByRoom[mtg.id_room] = [];
+              meetingsByRoom[mtg.id_room].push(mtg);
+            });
+            setRoomMeetings(meetingsByRoom);
+        }
+
       } catch (error) {
-        console.error('Error fetching data:', error);
-        setError('Failed to load meeting data');
+          console.error("Error fetching secondary data:", error);
+          setError(error instanceof Error ? error.message : 'Failed to load form details');
       } finally {
-        setLoading(false);
+          console.log("Secondary data loading finished. Enabling dropdowns.");
+          setFormLoading(false); // Stop form loading, enable dropdowns
       }
     };
-    fetchData();
-  }, [resolvedParams.id, router]);
+    
+    fetchSecondaryData();
+  }, [date, meetingId, router]);
 
+  // Update formData when date/startTime/endTime changes
+  useEffect(() => {
+    if (date && startTime && endTime) {
+      const start = `${date}T${startTime}:00`;
+      const end = `${date}T${endTime}:00`;
+      setFormData(prev => ({ ...prev, start_datetime: start, end_datetime: end }));
+    }
+  }, [date, startTime, endTime]);
+
+  // Helper: Get room schedule with colors
+  function getRoomSchedule(roomId: number): React.ReactNode {
+    const meetings = (roomMeetings[roomId] || [])
+      .filter(m => m.id_meeting !== Number(meetingId)) // Exclude current meeting
+      .map(mtg => ({
+        start: mtg.start_datetime.slice(11, 16),
+        end: mtg.end_datetime.slice(11, 16)
+      }))
+      .sort((a, b) => a.start.localeCompare(b.start));
+
+    if (meetings.length === 0) {
+      return <span className="text-green-600 ml-2">(All day free)</span>;
+    }
+
+    const schedule: React.ReactNode[] = [];
+    let lastEnd = "00:00";
+
+    meetings.forEach((mtg, index) => {
+      if (mtg.start > lastEnd) {
+        schedule.push(<span key={`free-${index}`} className="text-green-600">{lastEnd}-{mtg.start}</span>);
+      }
+      schedule.push(<span key={`booked-${index}`} className="text-red-500">{mtg.start}-{mtg.end}</span>);
+      lastEnd = mtg.end > lastEnd ? mtg.end : lastEnd;
+    });
+
+    if (lastEnd < "24:00") {
+      schedule.push(<span key="free-end" className="text-green-600">{lastEnd}-24:00</span>);
+    }
+    
+    return <span className="ml-2 text-xs">({schedule.map((s, i) => <span key={i}>{i > 0 && ", "}{s}</span>)})</span>
+  }
+
+  // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
+    console.log("Submitting form with data:", formData);
+    // Use formLoading state for the submit button as well
+    setFormLoading(true); 
     setError(null);
+
+    if (!formData.id_room || !formData.id_pic) {
+      setError('Please select a valid room and PIC.');
+      setFormLoading(false);
+      return;
+    }
+
     try {
       const token = localStorage.getItem('token');
       if (!token) {
         router.push('/login');
         return;
       }
-      const response = await fetch(`${API_BASE_URL}/meetings/${resolvedParams.id}`, {
+
+      const response = await fetch(`${API_BASE_URL}/meetings/${meetingId}`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          id_room: parseInt(formData.id_room),
+          id_pic: parseInt(formData.id_pic)
+        }),
       });
+
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.error || 'Failed to update meeting');
       }
-      alert('Meeting updated successfully');
+      
+      console.log("Update successful. Redirecting...");
       router.push('/meetings');
     } catch (error) {
-      console.error('Error updating meeting:', error);
+      console.error("Error updating meeting:", error);
       setError(error instanceof Error ? error.message : 'Failed to update meeting');
     } finally {
-      setLoading(false);
+      setFormLoading(false);
     }
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
-  };
-
-  const handleSelectChange = (name: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
   };
 
   if (loading) {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center h-full">
-          <div className="text-lg">Loading...</div>
+          <div className="text-lg">Loading Meeting...</div>
         </div>
       </DashboardLayout>
     );
@@ -196,87 +289,84 @@ export default function EditMeetingPage({ params }: { params: Promise<{ id: stri
   return (
     <DashboardLayout>
       <div className="max-w-4xl mx-auto p-6">
-        <div className="flex items-center mb-6">
-          <Button
-            variant="ghost"
-            onClick={() => router.back()}
-            className="mr-4"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
-          </Button>
-          <h1 className="text-3xl font-bold">Edit Meeting</h1>
-        </div>
+        <h1 className="text-3xl font-bold mb-8">Edit Meeting</h1>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <Label htmlFor="title" className="text-base">Title</Label>
+              <Label htmlFor="title">Title</Label>
               <Input
                 id="title"
-                name="title"
-                type="text"
                 value={formData.title}
-                onChange={handleChange}
+                onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
                 required
-                className="w-full mt-2"
               />
             </div>
 
             <div>
-              <Label htmlFor="description" className="text-base">Description</Label>
-              <Input
+              <Label htmlFor="description">Description</Label>
+              <Textarea
                 id="description"
-                name="description"
-                type="text"
                 value={formData.description}
-                onChange={handleChange}
+                onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                 required
-                className="w-full mt-2"
               />
             </div>
 
             <div>
-              <Label htmlFor="start_datetime" className="text-base">Start Time</Label>
+              <Label htmlFor="date">Date</Label>
               <Input
-                id="start_datetime"
-                name="start_datetime"
-                type="datetime-local"
-                value={formData.start_datetime}
-                onChange={handleChange}
+                id="date"
+                type="date"
+                value={date}
+                onChange={e => setDate(e.target.value)}
                 required
-                className="w-full mt-2"
               />
             </div>
 
             <div>
-              <Label htmlFor="end_datetime" className="text-base">End Time</Label>
-              <Input
-                id="end_datetime"
-                name="end_datetime"
-                type="datetime-local"
-                value={formData.end_datetime}
-                onChange={handleChange}
-                required
-                className="w-full mt-2"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            <div>
-              <Label htmlFor="id_room" className="text-base">Room</Label>
-              <Select
-                value={formData.id_room}
-                onValueChange={(value) => handleSelectChange('id_room', value)}
-              >
-                <SelectTrigger className="w-full mt-2">
-                  <SelectValue placeholder="Select room" />
+              <Label htmlFor="start_time">Start Time</Label>
+              <Select value={startTime} onValueChange={setStartTime} disabled={!date}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select start time" />
                 </SelectTrigger>
                 <SelectContent>
-                  {rooms.map((room) => (
+                  {timeOptions.map((t) => (
+                    <SelectItem key={t} value={t}>{t}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="end_time">End Time</Label>
+              <Select value={endTime} onValueChange={setEndTime} disabled={!date || !startTime}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select end time" />
+                </SelectTrigger>
+                <SelectContent>
+                  {timeOptions.filter(t => t > startTime).map((t) => (
+                    <SelectItem key={t} value={t}>{t}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div>
+              <Label>Room</Label>
+              <Select
+                value={formData.id_room}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, id_room: value }))}
+                disabled={formLoading || !date || !startTime || !endTime}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={formLoading ? "Loading rooms..." : "Select a room"} />
+                </SelectTrigger>
+                <SelectContent>
+                  {allRooms.map(room => (
                     <SelectItem key={room.id_room} value={room.id_room.toString()}>
-                      {room.name}
+                      {room.name} (Capacity: {room.capacity})
+                      {!formLoading && getRoomSchedule(room.id_room)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -284,13 +374,14 @@ export default function EditMeetingPage({ params }: { params: Promise<{ id: stri
             </div>
 
             <div>
-              <Label htmlFor="id_pic" className="text-base">PIC</Label>
+              <Label>PIC (Person In Charge)</Label>
               <Select
                 value={formData.id_pic}
-                onValueChange={(value) => handleSelectChange('id_pic', value)}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, id_pic: value }))}
+                disabled={formLoading}
               >
-                <SelectTrigger className="w-full mt-2">
-                  <SelectValue placeholder="Select PIC" />
+                <SelectTrigger>
+                  <SelectValue placeholder={formLoading ? "Loading users..." : "Select a PIC"} />
                 </SelectTrigger>
                 <SelectContent>
                   {users.map((user) => (
@@ -303,20 +394,24 @@ export default function EditMeetingPage({ params }: { params: Promise<{ id: stri
             </div>
           </div>
 
+          {error && (
+            <div className="text-red-500 text-sm">{error}</div>
+          )}
+
           <div className="flex justify-end space-x-4">
             <Button
               type="button"
               variant="outline"
-              onClick={() => router.back()}
+              onClick={() => router.push('/meetings')}
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? 'Updating...' : 'Update Meeting'}
+            <Button type="submit" disabled={formLoading}>
+              {formLoading ? 'Loading...' : 'Update Meeting'}
             </Button>
           </div>
         </form>
       </div>
     </DashboardLayout>
   );
-} 
+}

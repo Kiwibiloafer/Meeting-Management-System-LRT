@@ -195,8 +195,8 @@ export default function MeetingsPage() {
                   <TableRow key={meeting.id_meeting}>
                     <TableCell>{meeting.title}</TableCell>
                     <TableCell>{meeting.description}</TableCell>
-                    <TableCell>{new Date(meeting.start_datetime).toLocaleString()}</TableCell>
-                    <TableCell>{new Date(meeting.end_datetime).toLocaleString()}</TableCell>
+                    <TableCell>{new Date(meeting.start_datetime).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short', hour12: false })}</TableCell>
+                    <TableCell>{new Date(meeting.end_datetime).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short', hour12: false })}</TableCell>
                     <TableCell>{meeting.room_name}</TableCell>
                     <TableCell>{meeting.organizer_name}</TableCell>
                     <TableCell>
