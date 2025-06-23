@@ -22,6 +22,7 @@ interface Meeting {
   room_name: string;
   pic_name: string;
   status: string;
+  participants?: number;
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api";
@@ -100,6 +101,7 @@ export default function UnconfirmedMeetingsPage() {
                 <TableHead>End Time</TableHead>
                 <TableHead>Room</TableHead>
                 <TableHead>PIC</TableHead>
+                <TableHead>Participants</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
@@ -120,6 +122,7 @@ export default function UnconfirmedMeetingsPage() {
                     <TableCell>{new Date(meeting.end_datetime).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short", hour12: false })}</TableCell>
                     <TableCell>{meeting.room_name}</TableCell>
                     <TableCell>{meeting.pic_name}</TableCell>
+                    <TableCell>{meeting.participants ?? '-'}</TableCell>
                     <TableCell>
                       <span className="px-2 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800">
                         {meeting.status}

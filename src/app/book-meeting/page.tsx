@@ -49,6 +49,7 @@ export default function BookMeetingPage() {
     start_datetime: '',
     end_datetime: '',
     id_room: '',
+    participants: '',
   });
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
@@ -224,7 +225,8 @@ export default function BookMeetingPage() {
         },
         body: JSON.stringify({
           ...formData,
-          id_room: parseInt(formData.id_room)
+          id_room: parseInt(formData.id_room),
+          participants: parseInt(formData.participants)
         }),
       });
 
@@ -343,6 +345,19 @@ export default function BookMeetingPage() {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+
+            <div>
+              <Label htmlFor="participants">Participants</Label>
+              <Input
+                id="participants"
+                type="number"
+                min={1}
+                value={formData.participants}
+                onChange={e => setFormData(prev => ({ ...prev, participants: e.target.value.replace(/[^0-9]/g, '') }))}
+                required
+                placeholder="Number of participants"
+              />
             </div>
           </div>
 
