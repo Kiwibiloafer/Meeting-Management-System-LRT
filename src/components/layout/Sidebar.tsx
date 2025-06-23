@@ -24,6 +24,11 @@ const navItems = [
     icon: Calendar
   },
   {
+    title: 'Meeting Approval',
+    href: '/meetings/unconfirmed',
+    icon: CalendarPlus
+  },
+  {
     title: 'Meeting Rooms',
     href: '/meeting-rooms',
     icon: DoorOpen

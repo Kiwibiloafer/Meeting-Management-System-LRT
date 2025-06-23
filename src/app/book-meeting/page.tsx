@@ -160,38 +160,39 @@ export default function BookMeetingPage() {
     fetchMeetingsForRooms();
   }, [date]);
 
-  // Helper: Menampilkan jadwal ruangan dengan warna
+  // Helper: Menampilkan jadwal ruangan dengan slot digabung (misal: 08:00-16:00 hijau, 16:00-17:00 merah)
   function getRoomSchedule(roomId: number): React.ReactNode {
-    const meetings = (roomMeetings[roomId] || [])
-      .map(mtg => ({
-        start: mtg.start_datetime.slice(11, 16),
-        end: mtg.end_datetime.slice(11, 16)
-      }))
-      .sort((a, b) => a.start.localeCompare(b.start));
-
-    if (meetings.length === 0) {
-      return <span className="text-green-600">All day free</span>;
+    if (!date) return null;
+    const meetings = (roomMeetings[roomId] || []).map(mtg => ({
+      start: new Date(mtg.start_datetime),
+      end: new Date(mtg.end_datetime)
+    }));
+    const slots: { start: Date, end: Date, label: string, isBooked: boolean }[] = [];
+    for (let h = 8; h < 17; h++) {
+      const start = new Date(`${date}T${h.toString().padStart(2, '0')}:00:00`);
+      const end = new Date(`${date}T${(h+1).toString().padStart(2, '0')}:00:00`);
+      const isBooked = meetings.some(mtg => !(mtg.end <= start || mtg.start >= end));
+      slots.push({ start, end, label: `${start.toTimeString().slice(0,5)}-${end.toTimeString().slice(0,5)}`, isBooked });
     }
-
-    const schedule: React.ReactNode[] = [];
-    let lastEnd = "08:00"; // Start from 8:00 AM
-
-    meetings.forEach((mtg, index) => {
-      // Slot kosong sebelum meeting
-      if (mtg.start > lastEnd) {
-        schedule.push(<span key={`free-${index}`} className="text-green-600">{lastEnd}-{mtg.start}</span>);
+    // Gabungkan slot hijau bertetangga
+    const merged: { start: Date, end: Date, isBooked: boolean }[] = [];
+    for (const slot of slots) {
+      if (merged.length === 0) {
+        merged.push({ start: slot.start, end: slot.end, isBooked: slot.isBooked });
+      } else {
+        const last = merged[merged.length - 1];
+        if (last.isBooked === slot.isBooked && last.end.getTime() === slot.start.getTime()) {
+          last.end = slot.end;
+        } else {
+          merged.push({ start: slot.start, end: slot.end, isBooked: slot.isBooked });
+        }
       }
-      // Slot terisi
-      schedule.push(<span key={`booked-${index}`} className="text-red-500">{mtg.start}-{mtg.end}</span>);
-      lastEnd = mtg.end > lastEnd ? mtg.end : lastEnd;
-    });
-
-    // Slot kosong setelah meeting terakhir sampai 17:00
-    if (lastEnd < "17:00") {
-      schedule.push(<span key="free-end" className="text-green-600">{lastEnd}-17:00</span>);
     }
-    
-    return schedule.reduce((prev, curr) => <>{prev}, {curr}</>);
+    return merged.map((m, idx) => (
+      <span key={idx} className={m.isBooked ? 'text-red-500' : 'text-green-600'}>
+        {m.start.toTimeString().slice(0,5)}-{m.end.toTimeString().slice(0,5)}
+      </span>
+    )).reduce((prev, curr, idx) => <>{prev}{idx > 0 && ', '}{curr}</>);
   }
 
   // Handle form submission
