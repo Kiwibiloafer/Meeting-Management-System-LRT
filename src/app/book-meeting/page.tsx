@@ -43,14 +43,12 @@ export default function BookMeetingPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [availableRooms, setAvailableRooms] = useState<Room[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
     start_datetime: '',
     end_datetime: '',
     id_room: '',
-    id_pic: '',
   });
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
@@ -58,11 +56,13 @@ export default function BookMeetingPage() {
   const [allRooms, setAllRooms] = useState<Room[]>([]);
   const [roomMeetings, setRoomMeetings] = useState<Record<number, Meeting[]>>({});
 
-  // Helper: generate 24h time options (00:00 - 23:30, interval 30m)
+  // Helper: generate time options from 8:00 to 17:00 (interval 30m)
   const generateTimeOptions = () => {
     const options: string[] = [];
-    for (let h = 0; h < 24; h++) {
+    for (let h = 8; h <= 17; h++) {
       for (let m = 0; m < 60; m += 30) {
+        // Skip 17:30 since we want to end at 17:00
+        if (h === 17 && m === 30) break;
         const hour = h.toString().padStart(2, '0');
         const min = m.toString().padStart(2, '0');
         options.push(`${hour}:${min}`);
@@ -135,38 +135,6 @@ export default function BookMeetingPage() {
     }
   }, [date, startTime, endTime]);
 
-  // Fetch users on component mount
-  useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const token = localStorage.getItem('token');
-        if (!token) {
-          router.push('/login');
-          return;
-        }
-
-        const response = await fetch(`${API_BASE_URL}/users`, {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Accept': 'application/json',
-          },
-        });
-
-        if (!response.ok) {
-          throw new Error('Failed to fetch users');
-        }
-
-        const data = await response.json();
-        setUsers(data);
-      } catch (error) {
-        console.error('Error fetching users:', error);
-        setError('Failed to fetch users');
-      }
-    };
-
-    fetchUsers();
-  }, [router]);
-
   // Fetch meetings for all rooms on selected date
   useEffect(() => {
     const fetchMeetingsForRooms = async () => {
@@ -206,7 +174,7 @@ export default function BookMeetingPage() {
     }
 
     const schedule: React.ReactNode[] = [];
-    let lastEnd = "00:00";
+    let lastEnd = "08:00"; // Start from 8:00 AM
 
     meetings.forEach((mtg, index) => {
       // Slot kosong sebelum meeting
@@ -218,9 +186,9 @@ export default function BookMeetingPage() {
       lastEnd = mtg.end > lastEnd ? mtg.end : lastEnd;
     });
 
-    // Slot kosong setelah meeting terakhir
-    if (lastEnd < "24:00") {
-      schedule.push(<span key="free-end" className="text-green-600">{lastEnd}-24:00</span>);
+    // Slot kosong setelah meeting terakhir sampai 17:00
+    if (lastEnd < "17:00") {
+      schedule.push(<span key="free-end" className="text-green-600">{lastEnd}-17:00</span>);
     }
     
     return schedule.reduce((prev, curr) => <>{prev}, {curr}</>);
@@ -232,14 +200,9 @@ export default function BookMeetingPage() {
     setLoading(true);
     setError(null);
 
-    // Validasi id_room dan id_pic
+    // Validasi id_room
     if (!formData.id_room || isNaN(Number(formData.id_room))) {
       setError('Please select a valid room.');
-      setLoading(false);
-      return;
-    }
-    if (!formData.id_pic || isNaN(Number(formData.id_pic))) {
-      setError('Please select a valid PIC.');
       setLoading(false);
       return;
     }
@@ -260,8 +223,7 @@ export default function BookMeetingPage() {
         },
         body: JSON.stringify({
           ...formData,
-          id_room: parseInt(formData.id_room),
-          id_pic: parseInt(formData.id_pic)
+          id_room: parseInt(formData.id_room)
         }),
       });
 
@@ -328,7 +290,7 @@ export default function BookMeetingPage() {
                 <SelectTrigger>
                   <SelectValue placeholder="Select start time" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent side="bottom">
                   {timeOptions.map((t) => (
                     <SelectItem key={t} value={t}>{t}</SelectItem>
                   ))}
@@ -342,7 +304,7 @@ export default function BookMeetingPage() {
                 <SelectTrigger>
                   <SelectValue placeholder="Select end time" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent side="bottom">
                   {timeOptions.filter(t => t > startTime).map((t) => (
                     <SelectItem key={t} value={t}>{t}</SelectItem>
                   ))}
@@ -360,7 +322,7 @@ export default function BookMeetingPage() {
                 <SelectTrigger>
                   <SelectValue placeholder="Select a room" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent side="bottom">
                   {/* Available rooms at top, unavailable below and disabled */}
                   {allRooms
                     .filter(r => availableRooms.some(a => a.id_room === r.id_room))
@@ -376,25 +338,6 @@ export default function BookMeetingPage() {
                       <SelectItem key={room.id_room} value={room.id_room.toString()} disabled>
                         {room.name} (Unavailable)
                         <span className="ml-2 text-xs text-gray-400">({getRoomSchedule(room.id_room)})</span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div>
-              <Label>PIC (Person In Charge)</Label>
-              <Select
-                value={formData.id_pic}
-                onValueChange={(value) => setFormData(prev => ({ ...prev, id_pic: value }))}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select a PIC" />
-                </SelectTrigger>
-                <SelectContent>
-                  {users.map((user) => (
-                    <SelectItem key={user.id_user} value={user.id_user.toString()}>
-                      {user.name} ({user.email})
                     </SelectItem>
                   ))}
                 </SelectContent>

@@ -21,7 +21,7 @@ interface Meeting {
   start_datetime: string;
   end_datetime: string;
   room_name: string;
-  organizer_name: string;
+  pic_name: string;
   status: string;
 }
 
@@ -178,7 +178,7 @@ export default function MeetingsPage() {
                 <TableHead>Start Time</TableHead>
                 <TableHead>End Time</TableHead>
                 <TableHead>Room</TableHead>
-                <TableHead>Organizer</TableHead>
+                <TableHead>PIC</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
@@ -198,10 +198,11 @@ export default function MeetingsPage() {
                     <TableCell>{new Date(meeting.start_datetime).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short', hour12: false })}</TableCell>
                     <TableCell>{new Date(meeting.end_datetime).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short', hour12: false })}</TableCell>
                     <TableCell>{meeting.room_name}</TableCell>
-                    <TableCell>{meeting.organizer_name}</TableCell>
+                    <TableCell>{meeting.pic_name}</TableCell>
                     <TableCell>
                       <span className={`px-2 py-1 rounded-full text-xs ${
                         meeting.status === 'confirmed' ? 'bg-green-100 text-green-800' :
+                        meeting.status === 'unconfirmed' ? 'bg-yellow-100 text-yellow-800' :
                         'bg-red-100 text-red-800'
                       }`}>
                         {meeting.status}
