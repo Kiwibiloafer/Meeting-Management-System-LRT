@@ -5,8 +5,10 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft } from 'lucide-react';
+import dynamic from "next/dynamic";
+import type { OptionType } from "@/components/ui/multi-select";
+const MultiSelect = dynamic(() => import("@/components/ui/multi-select").then(mod => mod.default), { ssr: false });
 
 interface Facility {
   id_facilities: number;
@@ -17,7 +19,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/a
 
 export default function AddRoomPage() {
   const [facilities, setFacilities] = useState<Facility[]>([]);
-  const [selectedFacilities, setSelectedFacilities] = useState<number[]>([]);
+  const [selectedFacilities, setSelectedFacilities] = useState<OptionType[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -69,14 +71,14 @@ export default function AddRoomPage() {
     }));
   };
 
-  const handleFacilityToggle = (facilityId: number) => {
-    setSelectedFacilities(prev => {
-      if (prev.includes(facilityId)) {
-        return prev.filter(id => id !== facilityId);
-      } else {
-        return [...prev, facilityId];
-      }
-    });
+  // Convert facilities to options format for MultiSelect
+  const facilityOptions: OptionType[] = facilities.map(facility => ({
+    value: facility.id_facilities.toString(),
+    label: facility.name
+  }));
+
+  const handleFacilitiesChange = (selected: OptionType[]) => {
+    setSelectedFacilities(selected);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -104,7 +106,7 @@ export default function AddRoomPage() {
       const roomData = {
         ...formData,
         capacity: parseInt(formData.capacity),
-        id_facilities: selectedFacilities.join(', ')
+        id_facilities: selectedFacilities.map(f => f.value).join(', ')
       };
 
       const response = await fetch(`${API_BASE_URL}/rooms`, {
@@ -208,7 +210,17 @@ export default function AddRoomPage() {
                 type="number"
                 min="1"
                 value={formData.capacity}
-                onChange={handleInputChange}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === '' || /^\d+$/.test(value)) {
+                    handleInputChange(e);
+                  }
+                }}
+                onKeyPress={(e) => {
+                  if (!/[0-9]/.test(e.key)) {
+                    e.preventDefault();
+                  }
+                }}
                 placeholder="Enter capacity"
                 required
               />
@@ -246,22 +258,14 @@ export default function AddRoomPage() {
             {/* Facilities */}
             <div>
               <Label>Facilities *</Label>
-              <div className="mt-2 space-y-2">
-                {facilities.map((facility) => (
-                  <div key={facility.id_facilities} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`facility-${facility.id_facilities}`}
-                      checked={selectedFacilities.includes(facility.id_facilities)}
-                      onCheckedChange={() => handleFacilityToggle(facility.id_facilities)}
-                    />
-                    <Label 
-                      htmlFor={`facility-${facility.id_facilities}`}
-                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                    >
-                      {facility.name}
-                    </Label>
-                  </div>
-                ))}
+              <div className="mt-2">
+                <MultiSelect
+                  options={facilityOptions}
+                  value={selectedFacilities}
+                  onChange={handleFacilitiesChange}
+                  placeholder="Select facilities..."
+                  isDisabled={facilities.length === 0}
+                />
               </div>
               {facilities.length === 0 && (
                 <p className="text-sm text-gray-500 mt-1">Loading facilities...</p>

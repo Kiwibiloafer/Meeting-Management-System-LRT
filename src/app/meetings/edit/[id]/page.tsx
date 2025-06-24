@@ -386,7 +386,18 @@ export default function EditMeetingPage() {
                 type="number"
                 min={1}
                 value={formData.participants}
-                onChange={e => setFormData(prev => ({ ...prev, participants: e.target.value.replace(/[^0-9]/g, '') }))}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === '' || /^\d+$/.test(value)) {
+                    setFormData(prev => ({ ...prev, participants: value }));
+                  }
+                }}
+                onKeyPress={(e) => {
+                  if (!/[0-9]/.test(e.key)) {
+                    e.preventDefault();
+                  }
+                }}
+                placeholder="Enter number of participants"
                 required
               />
             </div>

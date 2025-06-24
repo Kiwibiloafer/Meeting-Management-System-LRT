@@ -268,7 +268,17 @@ export default function EditRoomPage() {
                 type="number"
                 min="1"
                 value={formData.capacity}
-                onChange={handleInputChange}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  if (value === '' || /^\d+$/.test(value)) {
+                    handleInputChange(e);
+                  }
+                }}
+                onKeyPress={(e) => {
+                  if (!/[0-9]/.test(e.key)) {
+                    e.preventDefault();
+                  }
+                }}
                 placeholder="Enter capacity"
                 required
               />
