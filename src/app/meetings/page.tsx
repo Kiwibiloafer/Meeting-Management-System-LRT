@@ -24,6 +24,7 @@ interface Meeting {
   pic_name: string;
   status: string;
   participants?: number;
+  external?: string;
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
@@ -174,34 +175,35 @@ export default function MeetingsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Title</TableHead>
-                <TableHead>Description</TableHead>
-                <TableHead>Start Time</TableHead>
-                <TableHead>End Time</TableHead>
-                <TableHead>Room</TableHead>
-                <TableHead>PIC</TableHead>
-                <TableHead>Participants</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
+                <TableHead className="w-1/5">Title</TableHead>
+                <TableHead className="w-1/6">Description</TableHead>
+                <TableHead className="w-1/8">Start Time</TableHead>
+                <TableHead className="w-1/8">End Time</TableHead>
+                <TableHead className="w-1/12">Room</TableHead>
+                <TableHead className="w-1/12">PIC</TableHead>
+                <TableHead className="w-20 text-center">Attendees</TableHead>
+                <TableHead className="w-1/12">Status</TableHead>
+                <TableHead className="w-1/8">Partner Info</TableHead>
+                <TableHead className="w-1/12">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {meetings.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-gray-500">
+                  <TableCell colSpan={10} className="text-center py-8 text-gray-500">
                     No meetings found
                   </TableCell>
                 </TableRow>
               ) : (
                 meetings.map((meeting) => (
                   <TableRow key={meeting.id_meeting}>
-                    <TableCell>{meeting.title}</TableCell>
-                    <TableCell>{meeting.description}</TableCell>
+                    <TableCell className="font-medium">{meeting.title}</TableCell>
+                    <TableCell className="max-w-32 truncate">{meeting.description}</TableCell>
                     <TableCell>{new Date(meeting.start_datetime).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short', hour12: false })}</TableCell>
                     <TableCell>{new Date(meeting.end_datetime).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short', hour12: false })}</TableCell>
                     <TableCell>{meeting.room_name}</TableCell>
                     <TableCell>{meeting.pic_name}</TableCell>
-                    <TableCell>{meeting.participants ?? '-'}</TableCell>
+                    <TableCell className="text-center">{meeting.participants ?? '-'}</TableCell>
                     <TableCell>
                       <span className={`px-2 py-1 rounded-full text-xs ${
                         meeting.status === 'confirmed' ? 'bg-green-100 text-green-800' :
@@ -209,6 +211,13 @@ export default function MeetingsPage() {
                         'bg-red-100 text-red-800'
                       }`}>
                         {meeting.status}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className={`px-2 py-1 rounded-full text-xs ${
+                        meeting.external ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'
+                      }`}>
+                        {meeting.external || 'Internal'}
                       </span>
                     </TableCell>
                     <TableCell>

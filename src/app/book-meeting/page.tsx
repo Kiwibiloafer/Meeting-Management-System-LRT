@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -50,7 +51,9 @@ export default function BookMeetingPage() {
     end_datetime: '',
     id_room: '',
     participants: '',
+    external: '',
   });
+  const [hasExternal, setHasExternal] = useState(false);
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
@@ -367,6 +370,29 @@ export default function BookMeetingPage() {
                 }}
                 required
                 placeholder="Number of participants"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center space-x-2 mb-2">
+                <Checkbox
+                  id="has-external"
+                  checked={hasExternal}
+                  onCheckedChange={(checked) => {
+                    setHasExternal(checked as boolean);
+                    if (!checked) {
+                      setFormData(prev => ({ ...prev, external: '' }));
+                    }
+                  }}
+                />
+                <Label htmlFor="has-external">Include External Participants</Label>
+              </div>
+              <Input
+                id="external"
+                value={formData.external}
+                onChange={(e) => setFormData(prev => ({ ...prev, external: e.target.value }))}
+                placeholder="Enter external participant names or details"
+                disabled={!hasExternal}
               />
             </div>
           </div>

@@ -5,7 +5,7 @@ import { Users, MapPin, Wifi } from 'lucide-react';
 interface RoomCardProps {
   name: string;
   capacity: number;
-  location: string;
+  location: string; // location name
   facilities: string;
 }
 

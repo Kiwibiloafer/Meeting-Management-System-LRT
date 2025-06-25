@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -53,7 +54,9 @@ export default function EditMeetingPage() {
     end_datetime: '',
     id_room: '',
     participants: '',
+    external: '',
   });
+  const [hasExternal, setHasExternal] = useState(false);
   const [date, setDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
@@ -106,7 +109,11 @@ export default function EditMeetingPage() {
           end_datetime: meetingData.end_datetime,
           id_room: meetingData.id_room.toString(),
           participants: meetingData.participants ? meetingData.participants.toString() : '',
+          external: meetingData.external || '',
         });
+
+        // Set hasExternal based on whether external field has data
+        setHasExternal(!!meetingData.external);
 
         const startDate = new Date(meetingData.start_datetime);
         setDate(format(startDate, 'yyyy-MM-dd'));
@@ -399,6 +406,29 @@ export default function EditMeetingPage() {
                 }}
                 placeholder="Enter number of participants"
                 required
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center space-x-2 mb-2">
+                <Checkbox
+                  id="has-external"
+                  checked={hasExternal}
+                  onCheckedChange={(checked) => {
+                    setHasExternal(checked as boolean);
+                    if (!checked) {
+                      setFormData(prev => ({ ...prev, external: '' }));
+                    }
+                  }}
+                />
+                <Label htmlFor="has-external">Include External Participants</Label>
+              </div>
+              <Input
+                id="external"
+                value={formData.external}
+                onChange={(e) => setFormData(prev => ({ ...prev, external: e.target.value }))}
+                placeholder="Enter external participant names or details"
+                disabled={!hasExternal}
               />
             </div>
           </div>

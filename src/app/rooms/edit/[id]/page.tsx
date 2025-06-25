@@ -18,9 +18,14 @@ interface Room {
   id_room: number;
   name: string;
   capacity: number;
-  location: string;
+  id_location: number;
   status: string;
   id_facilities: string;
+}
+
+interface Location {
+  id_location: number;
+  location: string;
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
@@ -35,11 +40,12 @@ export default function EditRoomPage() {
   const [initialLoading, setInitialLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [locations, setLocations] = useState<Location[]>([]);
 
   const [formData, setFormData] = useState({
     name: '',
     capacity: '',
-    location: '',
+    id_location: '',
     status: 'available'
   });
 
@@ -71,6 +77,31 @@ export default function EditRoomPage() {
     }
   };
 
+  // Fetch locations
+  const fetchLocations = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        window.location.href = '/login';
+        return;
+      }
+      const response = await fetch(`${API_BASE_URL}/locations`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to fetch locations');
+      }
+      const data = await response.json();
+      setLocations(data);
+    } catch (error) {
+      console.error('Error fetching locations:', error);
+      setError(error instanceof Error ? error.message : 'Failed to load locations');
+    }
+  };
+
   // Fetch room data
   const fetchRoom = async () => {
     try {
@@ -97,7 +128,7 @@ export default function EditRoomPage() {
       setFormData({
         name: room.name,
         capacity: room.capacity.toString(),
-        location: room.location,
+        id_location: room.id_location ? room.id_location.toString() : '',
         status: room.status
       });
 
@@ -117,6 +148,7 @@ export default function EditRoomPage() {
 
   useEffect(() => {
     fetchFacilities();
+    fetchLocations();
     fetchRoom();
   }, [roomId]);
 
@@ -152,7 +184,7 @@ export default function EditRoomPage() {
       }
 
       // Validate form
-      if (!formData.name || !formData.capacity || !formData.location) {
+      if (!formData.name || !formData.capacity || !formData.id_location) {
         throw new Error('Please fill in all required fields');
       }
 
@@ -162,6 +194,7 @@ export default function EditRoomPage() {
 
       const roomData = {
         ...formData,
+        id_location: parseInt(formData.id_location),
         capacity: parseInt(formData.capacity),
         id_facilities: selectedFacilities.join(', ')
       };
@@ -286,16 +319,20 @@ export default function EditRoomPage() {
 
             {/* Location */}
             <div>
-              <Label htmlFor="location">Location *</Label>
-              <Input
-                id="location"
-                name="location"
-                type="text"
-                value={formData.location}
+              <Label htmlFor="id_location">Location *</Label>
+              <select
+                id="id_location"
+                name="id_location"
+                value={formData.id_location}
                 onChange={handleInputChange}
-                placeholder="Enter location (e.g., 2nd Floor)"
                 required
-              />
+                className="w-full p-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">Select location...</option>
+                {locations.map(loc => (
+                  <option key={loc.id_location} value={loc.id_location}>{loc.location}</option>
+                ))}
+              </select>
             </div>
 
             {/* Status */}
