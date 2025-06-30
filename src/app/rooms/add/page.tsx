@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +29,9 @@ export default function AddRoomPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [selectedImages, setSelectedImages] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -113,6 +116,13 @@ export default function AddRoomPage() {
     setSelectedFacilities(selected);
   };
 
+  // Handle image selection
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    setSelectedImages(files);
+    setImagePreviews(files.map(file => URL.createObjectURL(file)));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -130,16 +140,34 @@ export default function AddRoomPage() {
       if (!formData.name || !formData.capacity || !formData.id_location) {
         throw new Error('Please fill in all required fields');
       }
-
       if (selectedFacilities.length === 0) {
         throw new Error('Please select at least one facility');
+      }
+
+      // Upload images if any
+      let id_images = '';
+      if (selectedImages.length > 0) {
+        const formDataImg = new FormData();
+        selectedImages.forEach(img => formDataImg.append('images', img));
+        const uploadRes = await fetch(`${API_BASE_URL}/images/upload`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` },
+          body: formDataImg,
+        });
+        if (!uploadRes.ok) {
+          const errorData = await uploadRes.json();
+          throw new Error(errorData.error || 'Failed to upload images');
+        }
+        const uploadData = await uploadRes.json();
+        id_images = uploadData.ids.join(',');
       }
 
       const roomData = {
         ...formData,
         id_location: parseInt(formData.id_location),
         capacity: parseInt(formData.capacity),
-        id_facilities: selectedFacilities.map(f => f.value).join(', ')
+        id_facilities: selectedFacilities.map(f => f.value).join(', '),
+        id_images,
       };
 
       const response = await fetch(`${API_BASE_URL}/rooms`, {
@@ -157,21 +185,11 @@ export default function AddRoomPage() {
       }
 
       setSuccess('Room created successfully!');
-      
-      // Reset form
-      setFormData({
-        name: '',
-        capacity: '',
-        id_location: '',
-        status: 'available'
-      });
+      setFormData({ name: '', capacity: '', id_location: '', status: 'available' });
       setSelectedFacilities([]);
-
-      // Redirect after 2 seconds
-      setTimeout(() => {
-        window.location.href = '/meeting-rooms';
-      }, 2000);
-
+      setSelectedImages([]);
+      setImagePreviews([]);
+      setTimeout(() => { window.location.href = '/meeting-rooms'; }, 2000);
     } catch (error) {
       console.error('Error creating room:', error);
       setError(error instanceof Error ? error.message : 'Failed to create room');
@@ -306,6 +324,29 @@ export default function AddRoomPage() {
               </div>
               {facilities.length === 0 && (
                 <p className="text-sm text-gray-500 mt-1">Loading facilities...</p>
+              )}
+            </div>
+
+            {/* Images */}
+            <div>
+              <Label htmlFor="images">Room Images</Label>
+              <input
+                id="images"
+                name="images"
+                type="file"
+                accept="image/*"
+                multiple
+                ref={fileInputRef}
+                onChange={handleImageChange}
+                className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+              />
+              {/* Preview */}
+              {imagePreviews.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {imagePreviews.map((src, idx) => (
+                    <img key={idx} src={src} alt={`Preview ${idx + 1}`} className="w-24 h-24 object-cover rounded border" />
+                  ))}
+                </div>
               )}
             </div>
 

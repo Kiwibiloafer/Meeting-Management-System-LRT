@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import {
   Table,
@@ -20,6 +20,7 @@ interface Room {
   location: string;
   facility_name?: string;
   status: string;
+  id_images?: string;
   current_meeting?: {
     title: string;
     start_datetime: string;
@@ -28,11 +29,13 @@ interface Room {
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
+const IMAGE_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 export default function MeetingRoomsPage() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [imageIndexes, setImageIndexes] = useState<{ [roomId: number]: number }>({});
 
   const fetchRooms = async () => {
     try {
@@ -105,6 +108,19 @@ export default function MeetingRoomsPage() {
     }
   };
 
+  const handlePrevImage = (roomId: number, images: string[]) => {
+    setImageIndexes(prev => ({
+      ...prev,
+      [roomId]: prev[roomId] === undefined ? images.length - 1 : (prev[roomId] === 0 ? images.length - 1 : prev[roomId] - 1)
+    }));
+  };
+  const handleNextImage = (roomId: number, images: string[]) => {
+    setImageIndexes(prev => ({
+      ...prev,
+      [roomId]: prev[roomId] === undefined ? 1 : (prev[roomId] === images.length - 1 ? 0 : prev[roomId] + 1)
+    }));
+  };
+
   useEffect(() => {
     fetchRooms();
   }, []);
@@ -142,70 +158,66 @@ export default function MeetingRoomsPage() {
           </div>
         )}
 
-        <div className="bg-white rounded-lg shadow">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Capacity</TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead>Facilities</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Current Meeting</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rooms.map((room) => (
-                <TableRow key={room.id_room}>
-                  <TableCell>{room.name}</TableCell>
-                  <TableCell>{room.capacity} people</TableCell>
-                  <TableCell>{room.location}</TableCell>
-                  <TableCell>{room.facility_name || 'N/A'}</TableCell>
-                  <TableCell>
-                    <span className={`px-2 py-1 rounded-full text-xs ${
-                      room.status === 'available' ? 'bg-green-100 text-green-800' :
-                      room.status === 'unavailable' ? 'bg-red-100 text-red-800' :
-                      'bg-yellow-100 text-yellow-800'
-                    }`}>
-                      {room.status}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    {room.current_meeting ? (
-                      <div className="text-sm">
-                        <div className="font-medium">{room.current_meeting.title}</div>
-                        <div className="text-gray-500">
-                          {new Date(room.current_meeting.start_datetime).toLocaleTimeString()} - 
-                          {new Date(room.current_meeting.end_datetime).toLocaleTimeString()}
+        {/* List Card Vertikal */}
+        <div className="grid grid-cols-1 gap-6">
+          {rooms.map((room) => {
+            // Ambil semua gambar
+            let images: string[] = ['/default-room.png'];
+            if (room.id_images) {
+              const ids = room.id_images.split(',').map(id => id.trim()).filter(Boolean);
+              if (ids.length > 0) {
+                images = ids.map(id => `${IMAGE_BASE_URL}/api/images/${id}`);
+              }
+            }
+            const imgIdx = imageIndexes[room.id_room] ?? 0;
+            return (
+              <div key={room.id_room} className="bg-white rounded-lg shadow border border-yellow-200 overflow-hidden flex flex-row items-stretch h-[200px]">
+                <div className="relative h-full w-48 flex-shrink-0 flex items-stretch">
+                  <img
+                    src={images[imgIdx]}
+                    alt={room.name}
+                    className="object-cover w-full h-full rounded-l-lg"
+                    style={{ borderTopLeftRadius: '0.5rem', borderBottomLeftRadius: '0.5rem' }}
+                    onError={(e) => { (e.target as HTMLImageElement).src = '/default-room.png'; }}
+                  />
+                  {images.length > 1 && (
+                    <>
+                      <button
+                        onClick={() => handlePrevImage(room.id_room, images)}
+                        className="absolute left-1 top-1/2 -translate-y-1/2 bg-white bg-opacity-70 hover:bg-opacity-100 text-black rounded-full w-7 h-7 flex items-center justify-center shadow border border-gray-300"
+                        style={{ zIndex: 2 }}
+                        aria-label="Previous image"
+                      >&#8592;</button>
+                      <button
+                        onClick={() => handleNextImage(room.id_room, images)}
+                        className="absolute right-1 top-1/2 -translate-y-1/2 bg-white bg-opacity-70 hover:bg-opacity-100 text-black rounded-full w-7 h-7 flex items-center justify-center shadow border border-gray-300"
+                        style={{ zIndex: 2 }}
+                        aria-label="Next image"
+                      >&#8594;</button>
+                    </>
+                  )}
+                </div>
+                <div className="p-4 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="flex justify-between items-center mb-2">
+                      <h2 className="text-lg font-semibold">{room.name}</h2>
+                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${room.status === 'available' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>{room.status.charAt(0).toUpperCase() + room.status.slice(1)}</span>
                         </div>
+                    <div className="text-gray-600 text-sm mb-1">Floor {room.location}</div>
+                    <div className="text-gray-600 text-sm mb-1">Capacity {room.capacity} people</div>
                       </div>
-                    ) : (
-                      <span className="text-gray-500">No current meeting</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex space-x-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleEdit(room.id_room)}
-                      >
+                  <div className="flex justify-end gap-2 mt-4">
+                    <Button variant="outline" size="sm" onClick={() => handleEdit(room.id_room)}>
                         <Edit className="w-4 h-4" />
                       </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDelete(room.id_room)}
-                      >
+                    <Button variant="outline" size="sm" onClick={() => handleDelete(room.id_room)}>
                         <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </DashboardLayout>

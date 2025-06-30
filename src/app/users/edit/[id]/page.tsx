@@ -17,12 +17,12 @@ import { ArrowLeft } from 'lucide-react';
 import { use } from 'react';
 
 interface Department {
-  id: number;
+  id_department: number;
   name: string;
 }
 
 interface Role {
-  id: number;
+  id_role: number;
   name: string;
 }
 
@@ -44,6 +44,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -131,10 +132,21 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
     fetchData();
   }, [resolvedParams.id, router]);
 
+  const validatePassword = (password: string) => {
+    // Minimal 8 karakter, ada huruf besar, kecil, angka, dan simbol
+    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,}$/;
+    return regex.test(password);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    if (formData.password && !validatePassword(formData.password)) {
+      setPasswordError('Password must be at least 8 characters, include uppercase, lowercase, number, and symbol.');
+      setLoading(false);
+      return;
+    }
 
     try {
       // Check if we're in browser environment
@@ -176,6 +188,13 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
       ...prev,
       [name]: value
     }));
+    if (name === 'password') {
+      if (value && !validatePassword(value)) {
+        setPasswordError('Password must be at least 8 characters, include uppercase, lowercase, number, and symbol.');
+      } else {
+        setPasswordError(null);
+      }
+    }
   };
 
   const handleSelectChange = (name: string, value: string) => {
@@ -261,6 +280,9 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
                     placeholder="Enter new password"
                     className="w-full mt-1"
                   />
+                  {passwordError && (
+                    <div className="text-red-500 text-sm mt-1">{passwordError}</div>
+                  )}
                 </div>
               </div>
 
@@ -276,7 +298,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
                     </SelectTrigger>
                     <SelectContent>
                       {departments.map((department) => (
-                        <SelectItem key={department.id} value={department.id.toString()}>
+                        <SelectItem key={department.id_department} value={department.id_department.toString()}>
                           {department.name}
                         </SelectItem>
                       ))}
@@ -295,7 +317,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
                     </SelectTrigger>
                     <SelectContent>
                       {roles.map((role) => (
-                        <SelectItem key={role.id} value={role.id.toString()}>
+                        <SelectItem key={role.id_role} value={role.id_role.toString()}>
                           {role.name}
                         </SelectItem>
                       ))}

@@ -17,6 +17,7 @@ import { useRouter } from 'next/navigation';
 interface User {
   id_user: number;
   name: string;
+  nipp: number;
   email: string;
   phone: string;
   status: string;
@@ -225,6 +226,7 @@ export default function UsersPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
+                <TableHead>NIPP</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Phone</TableHead>
                 <TableHead>Department</TableHead>
@@ -236,7 +238,7 @@ export default function UsersPage() {
             <TableBody>
               {users.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8 text-gray-500">
+                  <TableCell colSpan={8} className="text-center py-8 text-gray-500">
                     No users found
                   </TableCell>
                 </TableRow>
@@ -244,6 +246,7 @@ export default function UsersPage() {
                 users.map((user) => (
                   <TableRow key={user.id_user}>
                     <TableCell>{user.name}</TableCell>
+                    <TableCell>{user.nipp}</TableCell>
                     <TableCell>{user.email}</TableCell>
                     <TableCell>{user.phone}</TableCell>
                     <TableCell>{user.department_name || 'N/A'}</TableCell>

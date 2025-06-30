@@ -33,6 +33,7 @@ export default function AddUserPage() {
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -89,10 +90,21 @@ export default function AddUserPage() {
     fetchData();
   }, [router]);
 
+  const validatePassword = (password: string) => {
+    // Minimal 8 karakter, ada huruf besar, kecil, angka, dan simbol
+    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,}$/;
+    return regex.test(password);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    if (!validatePassword(formData.password)) {
+      setPasswordError('Password must be at least 8 characters, include uppercase, lowercase, number, and symbol.');
+      setLoading(false);
+      return;
+    }
 
     try {
       const token = localStorage.getItem('token');
@@ -139,6 +151,13 @@ export default function AddUserPage() {
       ...prev,
       [name]: value
     }));
+    if (name === 'password') {
+      if (!validatePassword(value)) {
+        setPasswordError('Password must be at least 8 characters, include uppercase, lowercase, number, and symbol.');
+      } else {
+        setPasswordError(null);
+      }
+    }
   };
 
   const handleSelectChange = (name: string, value: string) => {
@@ -207,6 +226,9 @@ export default function AddUserPage() {
                 required
                 placeholder="Enter user's password"
               />
+              {passwordError && (
+                <div className="text-red-500 text-sm mt-1">{passwordError}</div>
+              )}
             </div>
 
             <div>

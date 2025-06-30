@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ interface Room {
   id_location: number;
   status: string;
   id_facilities: string;
+  id_images: string;
 }
 
 interface Location {
@@ -41,6 +42,11 @@ export default function EditRoomPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [selectedImages, setSelectedImages] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [existingImageIds, setExistingImageIds] = useState<string>("");
+  const [existingImagePreviews, setExistingImagePreviews] = useState<string[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -138,6 +144,12 @@ export default function EditRoomPage() {
         setSelectedFacilities(facilityIds);
       }
 
+      if (room.id_images) {
+        setExistingImageIds(room.id_images);
+        const ids = room.id_images.split(',').map((id: string) => id.trim()).filter(Boolean);
+        setExistingImagePreviews(ids.map((id: string) => `${API_BASE_URL.replace('/api','')}/api/images/${id}`));
+      }
+
     } catch (error) {
       console.error('Error fetching room:', error);
       setError(error instanceof Error ? error.message : 'Failed to load room data');
@@ -170,6 +182,13 @@ export default function EditRoomPage() {
     });
   };
 
+  // Handle image selection
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    setSelectedImages(files);
+    setImagePreviews(files.map(file => URL.createObjectURL(file)));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -192,11 +211,31 @@ export default function EditRoomPage() {
         throw new Error('Please select at least one facility');
       }
 
+      // Upload images if any
+      let id_images = existingImageIds;
+      if (selectedImages.length > 0) {
+        const formDataImg = new FormData();
+        selectedImages.forEach(img => formDataImg.append('images', img));
+        const uploadRes = await fetch(`${API_BASE_URL}/images/upload`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` },
+          body: formDataImg,
+        });
+        if (!uploadRes.ok) {
+          const errorData = await uploadRes.json();
+          throw new Error(errorData.error || 'Failed to upload images');
+        }
+        const uploadData = await uploadRes.json();
+        // Gabungkan id lama dan baru (atau replace jika ingin ganti total)
+        id_images = [existingImageIds, ...uploadData.ids].filter(Boolean).join(',');
+      }
+
       const roomData = {
         ...formData,
         id_location: parseInt(formData.id_location),
         capacity: parseInt(formData.capacity),
-        id_facilities: selectedFacilities.join(', ')
+        id_facilities: selectedFacilities.join(', '),
+        id_images,
       };
 
       const response = await fetch(`${API_BASE_URL}/rooms/${roomId}`, {
@@ -226,6 +265,30 @@ export default function EditRoomPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  // Fungsi hapus gambar lama
+  const handleRemoveExistingImage = async (idx: number) => {
+    // Ambil id gambar yang akan dihapus
+    const ids = existingImageIds.split(',').map(id => id.trim()).filter(Boolean);
+    const idToDelete = ids[idx];
+    if (!idToDelete) return;
+    try {
+      const token = localStorage.getItem('token');
+      await fetch(`${API_BASE_URL}/images/${idToDelete}`, {
+        method: 'DELETE',
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {},
+      });
+    } catch (err) {
+      // Optional: tampilkan error jika gagal hapus file
+      console.error('Failed to delete image from server', err);
+    }
+    // Hapus dari preview dan id_images
+    const newPreviews = [...existingImagePreviews];
+    newPreviews.splice(idx, 1);
+    setExistingImagePreviews(newPreviews);
+    ids.splice(idx, 1);
+    setExistingImageIds(ids.join(','));
   };
 
   if (initialLoading) {
@@ -372,6 +435,47 @@ export default function EditRoomPage() {
               </div>
               {facilities.length === 0 && (
                 <p className="text-sm text-gray-500 mt-1">Loading facilities...</p>
+              )}
+            </div>
+
+            {/* Images */}
+            <div>
+              <Label htmlFor="images">Room Images</Label>
+              <input
+                id="images"
+                name="images"
+                type="file"
+                accept="image/*"
+                multiple
+                ref={fileInputRef}
+                onChange={handleImageChange}
+                className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+              />
+              {/* Preview gambar lama */}
+              {existingImagePreviews.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {existingImagePreviews.map((src, idx) => (
+                    <div key={idx} className="relative group">
+                      <img src={src} alt={`Existing Preview ${idx + 1}`} className="w-24 h-24 object-cover rounded border" />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveExistingImage(idx)}
+                        className="absolute top-0 right-0 bg-white text-black border border-black rounded-full w-6 h-6 flex items-center justify-center font-bold shadow group-hover:opacity-100 opacity-90"
+                        style={{ zIndex: 2 }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {/* Preview gambar baru */}
+              {imagePreviews.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2">
+                  {imagePreviews.map((src, idx) => (
+                    <img key={idx} src={src} alt={`Preview ${idx + 1}`} className="w-24 h-24 object-cover rounded border" />
+                  ))}
+                </div>
               )}
             </div>
 
