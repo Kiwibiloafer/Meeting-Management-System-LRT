@@ -30,6 +30,8 @@ interface User {
   id: number;
   name: string;
   email: string;
+  phone: string;
+  NIPP: string;
   id_department: number;
   id_role: number;
   status: string;
@@ -50,6 +52,8 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
     name: '',
     email: '',
     password: '',
+    phone: '',
+    NIPP: '',
     id_department: '',
     id_role: '',
     status: '',
@@ -117,6 +121,8 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
           name: userData.name || '',
           email: userData.email || '',
           password: '',
+          phone: userData.phone || '',
+          NIPP: userData.nipp ? userData.nipp.toString() : '',
           id_department: userData.id_department?.toString() || '',
           id_role: userData.id_role?.toString() || '',
           status: userData.status || 'active',
@@ -283,6 +289,32 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
                   {passwordError && (
                     <div className="text-red-500 text-sm mt-1">{passwordError}</div>
                   )}
+                </div>
+
+                <div>
+                  <Label htmlFor="phone" className="text-base">Phone</Label>
+                  <Input
+                    id="phone"
+                    name="phone"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    required
+                    placeholder="Enter phone number"
+                    className="w-full mt-1"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="NIPP" className="text-base">NIPP</Label>
+                  <Input
+                    id="NIPP"
+                    name="NIPP"
+                    value={formData.NIPP}
+                    onChange={handleChange}
+                    required
+                    placeholder="Enter NIPP"
+                    className="w-full mt-1"
+                  />
                 </div>
               </div>
 

@@ -41,7 +41,6 @@ export default function AddUserPage() {
     password: '',
     phone: '',
     NIPP: '',
-    username: '',
     id_department: '',
     id_role: '',
   });
@@ -252,18 +251,6 @@ export default function AddUserPage() {
                 onChange={handleChange}
                 required
                 placeholder="Enter user's NIPP"
-              />
-            </div>
-
-            <div>
-              <Label htmlFor="username">Username</Label>
-              <Input
-                id="username"
-                name="username"
-                value={formData.username}
-                onChange={handleChange}
-                required
-                placeholder="Enter user's username"
               />
             </div>
 
