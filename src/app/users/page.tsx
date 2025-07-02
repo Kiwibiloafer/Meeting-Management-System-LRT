@@ -145,14 +145,17 @@ export default function UsersPage() {
           'Content-Type': 'application/json',
         },
       });
+      
       if (!response.ok) {
-        throw new Error('Failed to delete user');
+        const errorData = await response.json();
+        throw new Error(errorData.message || errorData.error || 'Failed to delete user');
       }
+      
       alert('User deleted successfully');
       fetchUsers();
     } catch (error) {
       console.error('Error deleting user:', error);
-      alert('Failed to delete user');
+      alert(error instanceof Error ? error.message : 'Failed to delete user');
     }
   };
 

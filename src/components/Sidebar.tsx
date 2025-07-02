@@ -59,7 +59,7 @@ export function Sidebar() {
           <h2 className="mb-2 px-4 text-lg font-semibold">Navigation</h2>
           <div className="space-y-1">
             {menuItems.map((item) => {
-              const Icon = menuIcons[item.menu.toLowerCase()];
+              const Icon = menuIcons[item.menu.toLowerCase()] || LayoutDashboard;
               return (
                 <Link key={item.id_menu} href={`/${item.menu.toLowerCase()}`}>
                   <Button

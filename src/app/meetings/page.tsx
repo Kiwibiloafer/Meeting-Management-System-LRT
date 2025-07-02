@@ -96,7 +96,8 @@ export default function MeetingsPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to delete meeting');
+        const errorData = await response.json();
+        throw new Error(errorData.message || errorData.error || 'Failed to delete meeting');
       }
 
       // Show success message

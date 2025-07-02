@@ -11,7 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { addUser, updateUser, getUser } from '@/lib/api/users';
 import { getAllMenus, getUserPermissions, updateUserPermissions } from '@/lib/api/menu';
-import { getRole } from '@/lib/api/roles';
+import { getRole, addRole, updateRole } from '@/lib/api/roles';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 
 interface Permission {
@@ -84,19 +84,12 @@ export default function RoleForm({ params }: { params: Promise<{ action: string;
     try {
       if (isEdit) {
         await Promise.all([
-          updateUser(parseInt(id), {
-            name,
-            type: 'ROLE',
-          }),
+          updateRole(parseInt(id), { name }),
           updateUserPermissions(parseInt(id), { permissions }),
         ]);
       } else {
-        const userData = await addUser({
-          name,
-          type: 'ROLE',
-          password: Math.random().toString(36).slice(-8), // Generate random password
-        });
-        await updateUserPermissions(userData.id_role, { permissions });
+        const roleData = await addRole({ name });
+        await updateUserPermissions(roleData.id_role, { permissions });
       }
 
       toast.success(`Role ${isEdit ? 'updated' : 'created'} successfully`);

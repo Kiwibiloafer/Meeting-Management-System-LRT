@@ -51,4 +51,18 @@ export const addRole = async (data: { name: string }) => {
   });
   if (!response.ok) throw new Error('Failed to create role');
   return response.json();
+};
+
+export const updateRole = async (roleId: number, data: { name: string }) => {
+  const token = localStorage.getItem('token');
+  const response = await fetch(`${BASE_URL}/api/roles/${roleId}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+    },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) throw new Error('Failed to update role');
+  return response.json();
 }; 
