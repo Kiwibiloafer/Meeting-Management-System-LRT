@@ -256,7 +256,7 @@ export default function EditRoomPage() {
 
       // Redirect after 2 seconds
       setTimeout(() => {
-        window.location.href = '/meeting-rooms';
+        window.location.href = '/rooms';
       }, 2000);
 
     } catch (error) {
@@ -310,7 +310,7 @@ export default function EditRoomPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => window.location.href = '/meeting-rooms'}
+              onClick={() => window.location.href = '/rooms'}
               className="mr-4"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
@@ -484,7 +484,7 @@ export default function EditRoomPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => window.location.href = '/meeting-rooms'}
+                onClick={() => window.location.href = '/rooms'}
               >
                 Cancel
               </Button>

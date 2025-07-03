@@ -189,7 +189,7 @@ export default function AddRoomPage() {
       setSelectedFacilities([]);
       setSelectedImages([]);
       setImagePreviews([]);
-      setTimeout(() => { window.location.href = '/meeting-rooms'; }, 2000);
+      setTimeout(() => { window.location.href = '/rooms'; }, 2000);
     } catch (error) {
       console.error('Error creating room:', error);
       setError(error instanceof Error ? error.message : 'Failed to create room');
@@ -207,7 +207,7 @@ export default function AddRoomPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => window.location.href = '/meeting-rooms'}
+              onClick={() => window.location.href = '/rooms'}
               className="mr-4"
             >
               <ArrowLeft className="w-4 h-4 mr-2" />
@@ -355,7 +355,7 @@ export default function AddRoomPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => window.location.href = '/meeting-rooms'}
+                onClick={() => window.location.href = '/rooms'}
               >
                 Cancel
               </Button>

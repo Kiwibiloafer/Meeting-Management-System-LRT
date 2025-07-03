@@ -17,9 +17,9 @@ interface Permission {
   id_menu: number;
   menu: string;
   add_data: boolean;
-  view_data: boolean;
-  modify_data: boolean;
-  remove_data: boolean;
+  view_data: number;
+  modify_data: number;
+  remove_data: number;
 }
 
 export default function AddRolePage() {
@@ -37,9 +37,9 @@ export default function AddRolePage() {
       const menusWithPermissions = menus.map((menu: any) => ({
         ...menu,
         add_data: false,
-        view_data: false,
-        modify_data: false,
-        remove_data: false,
+        view_data: 1,
+        modify_data: 1,
+        remove_data: 1,
       }));
       setPermissions(menusWithPermissions);
     } catch (error) {
@@ -50,12 +50,27 @@ export default function AddRolePage() {
   const handlePermissionChange = (
     menuId: number,
     field: keyof Permission,
-    value: boolean
+    value: number | boolean
   ) => {
     setPermissions((prev) =>
-      prev.map((p) =>
-        p.id_menu === menuId ? { ...p, [field]: value } : p
-      )
+      prev.map((p) => {
+        if (p.id_menu !== menuId) return p;
+        // Jika view_data diubah ke 1, reset add/modify/remove
+        if (field === 'view_data' && value === 1) {
+          return {
+            ...p,
+            view_data: 1,
+            add_data: false,
+            modify_data: 1,
+            remove_data: 1,
+          };
+        }
+        // Jika mencoba mengubah add/modify/remove saat view_data === 1, abaikan
+        if ((field === 'add_data' || field === 'modify_data' || field === 'remove_data') && p.view_data === 1) {
+          return p;
+        }
+        return { ...p, [field]: value };
+      })
     );
   };
 
@@ -93,23 +108,27 @@ export default function AddRolePage() {
                 </CardHeader>
                 <CardContent className="space-y-2">
                   <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`view-${permission.id_menu}`}
-                      checked={permission.view_data}
-                      onCheckedChange={(checked) =>
-                        handlePermissionChange(
-                          permission.id_menu,
-                          "view_data",
-                          checked as boolean
-                        )
-                      }
-                    />
                     <Label htmlFor={`view-${permission.id_menu}`}>View</Label>
+                    <input
+                      type="checkbox"
+                      id={`view-everyone-${permission.id_menu}`}
+                      checked={permission.view_data === 2}
+                      onChange={() => handlePermissionChange(permission.id_menu, 'view_data', permission.view_data === 2 ? 1 : 2)}
+                    />
+                    <Label htmlFor={`view-everyone-${permission.id_menu}`}>Everyone</Label>
+                    <input
+                      type="checkbox"
+                      id={`view-self-${permission.id_menu}`}
+                      checked={permission.view_data === 3}
+                      onChange={() => handlePermissionChange(permission.id_menu, 'view_data', permission.view_data === 3 ? 1 : 3)}
+                    />
+                    <Label htmlFor={`view-self-${permission.id_menu}`}>Only Self</Label>
                   </div>
                   <div className="flex items-center space-x-2">
                     <Checkbox
                       id={`add-${permission.id_menu}`}
-                      checked={permission.add_data}
+                      checked={permission.view_data === 1 ? false : permission.add_data}
+                      disabled={permission.view_data === 1}
                       onCheckedChange={(checked) =>
                         handlePermissionChange(
                           permission.id_menu,
@@ -121,32 +140,42 @@ export default function AddRolePage() {
                     <Label htmlFor={`add-${permission.id_menu}`}>Add</Label>
                   </div>
                   <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`modify-${permission.id_menu}`}
-                      checked={permission.modify_data}
-                      onCheckedChange={(checked) =>
-                        handlePermissionChange(
-                          permission.id_menu,
-                          "modify_data",
-                          checked as boolean
-                        )
-                      }
-                    />
                     <Label htmlFor={`modify-${permission.id_menu}`}>Modify</Label>
+                    <input
+                      type="checkbox"
+                      id={`modify-everyone-${permission.id_menu}`}
+                      checked={permission.view_data === 1 ? false : permission.modify_data === 2}
+                      disabled={permission.view_data === 1}
+                      onChange={() => handlePermissionChange(permission.id_menu, 'modify_data', permission.modify_data === 2 ? 1 : 2)}
+                    />
+                    <Label htmlFor={`modify-everyone-${permission.id_menu}`}>Everyone</Label>
+                    <input
+                      type="checkbox"
+                      id={`modify-self-${permission.id_menu}`}
+                      checked={permission.view_data === 1 ? false : permission.modify_data === 3}
+                      disabled={permission.view_data === 1}
+                      onChange={() => handlePermissionChange(permission.id_menu, 'modify_data', permission.modify_data === 3 ? 1 : 3)}
+                    />
+                    <Label htmlFor={`modify-self-${permission.id_menu}`}>Only Self</Label>
                   </div>
                   <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`remove-${permission.id_menu}`}
-                      checked={permission.remove_data}
-                      onCheckedChange={(checked) =>
-                        handlePermissionChange(
-                          permission.id_menu,
-                          "remove_data",
-                          checked as boolean
-                        )
-                      }
-                    />
                     <Label htmlFor={`remove-${permission.id_menu}`}>Remove</Label>
+                    <input
+                      type="checkbox"
+                      id={`remove-everyone-${permission.id_menu}`}
+                      checked={permission.view_data === 1 ? false : permission.remove_data === 2}
+                      disabled={permission.view_data === 1}
+                      onChange={() => handlePermissionChange(permission.id_menu, 'remove_data', permission.remove_data === 2 ? 1 : 2)}
+                    />
+                    <Label htmlFor={`remove-everyone-${permission.id_menu}`}>Everyone</Label>
+                    <input
+                      type="checkbox"
+                      id={`remove-self-${permission.id_menu}`}
+                      checked={permission.view_data === 1 ? false : permission.remove_data === 3}
+                      disabled={permission.view_data === 1}
+                      onChange={() => handlePermissionChange(permission.id_menu, 'remove_data', permission.remove_data === 3 ? 1 : 3)}
+                    />
+                    <Label htmlFor={`remove-self-${permission.id_menu}`}>Only Self</Label>
                   </div>
                 </CardContent>
               </Card>

@@ -14,6 +14,7 @@ import {
   Wrench,
   MapPin,
   Settings,
+  Building
 } from 'lucide-react';
 
 const navItems = [
@@ -36,9 +37,9 @@ const navItems = [
     icon: CalendarPlus
   },
   {
-    key: 'meeting rooms',
-    title: 'Meeting Rooms',
-    href: '/meeting-rooms',
+    key: 'rooms',
+    title: 'Rooms',
+    href: '/rooms',
     icon: DoorOpen
   },
   {
@@ -54,10 +55,10 @@ const navItems = [
     icon: MapPin
   },
   {
-    key: 'book meeting',
-    title: 'Book Meeting',
-    href: '/book-meeting',
-    icon: CalendarPlus
+    key: 'departments',
+    title: 'Departments',
+    href: '/departments',
+    icon: Building
   },
   {
     key: 'users',
