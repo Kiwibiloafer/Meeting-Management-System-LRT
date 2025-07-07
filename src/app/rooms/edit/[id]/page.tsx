@@ -8,6 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft } from 'lucide-react';
+import dynamic from "next/dynamic";
+import type { OptionType } from "@/components/ui/multi-select";
+const MultiSelect = dynamic(() => import("@/components/ui/multi-select").then(mod => mod.default), { ssr: false });
 
 interface Facility {
   id_facilities: number;
@@ -36,7 +39,11 @@ export default function EditRoomPage() {
   const roomId = params.id as string;
 
   const [facilities, setFacilities] = useState<Facility[]>([]);
-  const [selectedFacilities, setSelectedFacilities] = useState<number[]>([]);
+  const [selectedFacilities, setSelectedFacilities] = useState<OptionType[]>([]);
+  const facilityOptions: OptionType[] = facilities.map(facility => ({
+    value: facility.id_facilities.toString(),
+    label: facility.name
+  }));
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +54,7 @@ export default function EditRoomPage() {
   const [existingImageIds, setExistingImageIds] = useState<string>("");
   const [existingImagePreviews, setExistingImagePreviews] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [roomData, setRoomData] = useState<Room | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -137,12 +145,7 @@ export default function EditRoomPage() {
         id_location: room.id_location ? room.id_location.toString() : '',
         status: room.status
       });
-
-      // Set selected facilities
-      if (room.id_facilities) {
-        const facilityIds = room.id_facilities.split(',').map(id => parseInt(id.trim()));
-        setSelectedFacilities(facilityIds);
-      }
+      setRoomData(room);
 
       if (room.id_images) {
         setExistingImageIds(room.id_images);
@@ -164,6 +167,15 @@ export default function EditRoomPage() {
     fetchRoom();
   }, [roomId]);
 
+  useEffect(() => {
+    if (roomData && facilities.length > 0) {
+      const facilityIds = roomData.id_facilities.split(',').map(id => id.trim());
+      setSelectedFacilities(
+        facilityOptions.filter(opt => facilityIds.includes(opt.value))
+      );
+    }
+  }, [roomData, facilities]);
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -172,14 +184,8 @@ export default function EditRoomPage() {
     }));
   };
 
-  const handleFacilityToggle = (facilityId: number) => {
-    setSelectedFacilities(prev => {
-      if (prev.includes(facilityId)) {
-        return prev.filter(id => id !== facilityId);
-      } else {
-        return [...prev, facilityId];
-      }
-    });
+  const handleFacilitiesChange = (selected: OptionType[]) => {
+    setSelectedFacilities(selected);
   };
 
   // Handle image selection
@@ -234,7 +240,7 @@ export default function EditRoomPage() {
         ...formData,
         id_location: parseInt(formData.id_location),
         capacity: parseInt(formData.capacity),
-        id_facilities: selectedFacilities.join(', '),
+        id_facilities: selectedFacilities.map(f => f.value).join(', '),
         id_images,
       };
 
@@ -416,22 +422,13 @@ export default function EditRoomPage() {
             {/* Facilities */}
             <div>
               <Label>Facilities *</Label>
-              <div className="mt-2 space-y-2">
-                {facilities.map((facility) => (
-                  <div key={facility.id_facilities} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`facility-${facility.id_facilities}`}
-                      checked={selectedFacilities.includes(facility.id_facilities)}
-                      onCheckedChange={() => handleFacilityToggle(facility.id_facilities)}
-                    />
-                    <Label 
-                      htmlFor={`facility-${facility.id_facilities}`}
-                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                    >
-                      {facility.name}
-                    </Label>
-                  </div>
-                ))}
+              <div className="mt-2">
+                <MultiSelect
+                  options={facilityOptions}
+                  value={selectedFacilities}
+                  onChange={handleFacilitiesChange}
+                  placeholder="Select facilities..."
+                />
               </div>
               {facilities.length === 0 && (
                 <p className="text-sm text-gray-500 mt-1">Loading facilities...</p>
