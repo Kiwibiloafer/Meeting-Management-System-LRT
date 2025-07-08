@@ -41,7 +41,7 @@ export default function UnconfirmedMeetingsPage() {
         router.push("/login");
         return;
       }
-      const response = await fetch(`${API_BASE_URL}/meetings`, {
+      const response = await fetch(`${API_BASE_URL}/meeting-approval`, {
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
@@ -49,7 +49,7 @@ export default function UnconfirmedMeetingsPage() {
       });
       if (!response.ok) throw new Error("Failed to fetch meetings");
       const data = await response.json();
-      setMeetings(data.filter((m: Meeting) => m.status === "unconfirmed"));
+      setMeetings(data);
       setError(null);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Failed to fetch meetings");
@@ -65,7 +65,7 @@ export default function UnconfirmedMeetingsPage() {
         router.push("/login");
         return;
       }
-      const response = await fetch(`${API_BASE_URL}/meetings/${id}/status`, {
+      const response = await fetch(`${API_BASE_URL}/meeting-approval/${id}/status`, {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -92,6 +92,9 @@ export default function UnconfirmedMeetingsPage() {
       <div className="space-y-6">
         <h1 className="text-3xl font-bold">Unconfirmed Meetings</h1>
         {error && <div className="text-red-500">{error}</div>}
+        {loading ? (
+          <div className="text-center py-8 text-gray-500">Loading...</div>
+        ) : (
         <div className="rounded-md border">
           <Table>
             <TableHeader>
@@ -161,6 +164,7 @@ export default function UnconfirmedMeetingsPage() {
             </TableBody>
           </Table>
         </div>
+        )}
       </div>
     </DashboardLayout>
   );
