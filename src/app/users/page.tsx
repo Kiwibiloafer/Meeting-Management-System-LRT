@@ -17,7 +17,7 @@ import { useRouter } from 'next/navigation';
 interface User {
   id_user: number;
   name: string;
-  nipp: number;
+  NIPP: number;
   email: string;
   phone: string;
   status: string;
@@ -249,7 +249,7 @@ export default function UsersPage() {
                 users.map((user) => (
                   <TableRow key={user.id_user}>
                     <TableCell>{user.name}</TableCell>
-                    <TableCell>{user.nipp}</TableCell>
+                    <TableCell>{user.NIPP}</TableCell>
                     <TableCell>{user.email}</TableCell>
                     <TableCell>{user.phone}</TableCell>
                     <TableCell>{user.department_name || 'N/A'}</TableCell>

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { getUserMenu } from '@/lib/api/menu';
+import Image from 'next/image';
 import {
   LayoutDashboard,
   Calendar,
@@ -14,7 +15,8 @@ import {
   Wrench,
   MapPin,
   Settings,
-  Building
+  Building,
+  Building2
 } from 'lucide-react';
 
 const navItems = [
@@ -41,6 +43,12 @@ const navItems = [
     title: 'Rooms',
     href: '/rooms',
     icon: DoorOpen
+  },
+  {
+    key: 'meeting rooms',
+    title: 'Meeting Rooms',
+    href: '/meeting-rooms',
+    icon: Building2
   },
   {
     key: 'facilities',
@@ -98,7 +106,17 @@ export function Sidebar() {
   return (
     <div className="w-64 h-screen bg-white border-r">
       <div className="p-6">
-        <h1 className="text-2xl font-bold">Book Meet</h1>
+        <div className="flex items-center space-x-3">
+          <div className="w-8 h-8 relative">
+            <Image
+              src="/default-room.png"
+              alt="LRT Jabodebek Logo"
+              fill
+              className="object-contain"
+            />
+          </div>
+          <span className="text-xl font-bold text-gray-900">MMS</span>
+        </div>
       </div>
       <nav className="space-y-1 px-3">
         {filteredNavItems.map((item) => {

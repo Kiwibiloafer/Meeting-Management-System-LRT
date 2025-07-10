@@ -122,7 +122,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
           email: userData.email || '',
           password: '',
           phone: userData.phone || '',
-          NIPP: userData.nipp ? userData.nipp.toString() : '',
+          NIPP: userData.NIPP ? userData.NIPP.toString() : '',
           id_department: userData.id_department?.toString() || '',
           id_role: userData.id_role?.toString() || '',
           status: userData.status || 'active',
