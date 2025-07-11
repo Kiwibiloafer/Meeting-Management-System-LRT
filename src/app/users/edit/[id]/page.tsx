@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
 import Image from 'next/image';
 import CropImageModal from '@/components/CropImageModal';
 
@@ -61,7 +61,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
     status: '',
     id_images: '', // tambahkan id_images
   });
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | undefined>(undefined);
   const [uploading, setUploading] = useState(false);
   const [showCropper, setShowCropper] = useState(false);
   const [rawImage, setRawImage] = useState<string | null>(null);
@@ -136,8 +136,11 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
           status: userData.status || 'active',
           id_images: userData.id_images ? userData.id_images.toString() : '',
         });
+        // Always set imagePreview from DB if available
         if (userData.id_images) {
           setImagePreview(`${API_BASE_URL}/images/${userData.id_images}`);
+        } else {
+          setImagePreview(undefined);
         }
       } catch (error) {
         console.error('Error fetching data:', error);
@@ -260,6 +263,12 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
     }
   };
 
+  const handleRemoveImage = () => {
+    setImagePreview(undefined);
+    setFormData(prev => ({ ...prev, id_images: '' }));
+    setCroppedBlob(null);
+  };
+
   if (loading) {
     return (
       <DashboardLayout>
@@ -377,17 +386,35 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
                   />
                   <CropImageModal
                     open={showCropper}
-                    image={rawImage}
+                    image={rawImage ?? null}
                     onClose={() => setShowCropper(false)}
                     onCropComplete={handleCropComplete}
                   />
                   {imagePreview ? (
-                    <div className="mt-2">
-                      <Image src={imagePreview || "/default-profile.png"} alt="Profile Preview" width={80} height={80} className="rounded-full object-cover" />
+                    <div className="mt-2 flex items-center space-x-2">
+                      <div className="relative">
+                        <Image 
+                          src={imagePreview} 
+                          alt="Profile Preview" 
+                          width={80} 
+                          height={80} 
+                          className="rounded-full object-cover" 
+                          unoptimized
+                        />
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={handleRemoveImage}
+                          className="absolute -top-2 -right-2 h-6 w-6 bg-white border border-gray-300 rounded-full hover:bg-red-50"
+                        >
+                          <X className="h-3 w-3 text-red-500" />
+                        </Button>
+                      </div>
+                      <span className="text-sm text-gray-500">Click X to remove</span>
                     </div>
                   ) : (
-                    <div className="mt-2">
-                      <Image src="/default-profile.png" alt="Default Profile" width={80} height={80} className="rounded-full object-cover" />
+                    <div className="mt-2 text-sm text-gray-500">
+                      No profile image selected
                     </div>
                   )}
                 </div>

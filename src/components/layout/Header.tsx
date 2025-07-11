@@ -14,13 +14,14 @@ interface UserData {
   name: string;
   role_name: string;
   id_images?: number;
-  profileImageUrl?: string; // Added profileImageUrl to the interface
+  profileImageUrl?: string;
 }
 
 export function Header() {
   const router = useRouter();
   const [userData, setUserData] = useState<UserData | null>(null);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [imageError, setImageError] = useState(false);
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -40,12 +41,15 @@ export function Header() {
 
         if (response.ok) {
           const data = await response.json();
+          console.log('Profile data:', data); // Debug log
           setUserData({
             name: data.name,
             role_name: data.role?.role_name || 'User',
             id_images: data.id_images,
-            profileImageUrl: data.profileImageUrl, // gunakan camelCase sesuai response backend
+            profileImageUrl: data.id_images ? `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api'}/images/${data.id_images}` : undefined,
           });
+        } else {
+          console.error('Failed to fetch profile:', response.status);
         }
       } catch (error) {
         console.error('Error fetching user data:', error);
@@ -60,6 +64,10 @@ export function Header() {
     router.push('/login');
   };
 
+  const handleImageError = () => {
+    setImageError(true);
+  };
+
   return (
     <header className="bg-white border-b border-gray-200 px-6 py-4">
       <div className="flex items-center justify-end">
@@ -71,7 +79,7 @@ export function Header() {
             onClick={() => setShowDropdown(!showDropdown)}
           >
             <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center overflow-hidden">
-              {userData?.profileImageUrl ? (
+              {userData?.profileImageUrl && !imageError ? (
                 <Image
                   src={userData.profileImageUrl}
                   alt="Profile"
@@ -79,15 +87,12 @@ export function Header() {
                   height={32}
                   className="rounded-full object-cover"
                   unoptimized
+                  onError={handleImageError}
                 />
               ) : (
-                <Image
-                  src="/default-profile.png"
-                  alt="Default Profile"
-                  width={32}
-                  height={32}
-                  className="rounded-full object-cover"
-                />
+                <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
+                  <User className="w-4 h-4 text-gray-600" />
+                </div>
               )}
             </div>
             <div className="text-left">
