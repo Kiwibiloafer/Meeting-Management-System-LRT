@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, use } from 'react';
 import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ArrowLeft } from 'lucide-react';
-import { use } from 'react';
+import Image from 'next/image';
+import CropImageModal from '@/components/CropImageModal';
 
 interface Department {
   id_department: number;
@@ -35,12 +36,13 @@ interface User {
   id_department: number;
   id_role: number;
   status: string;
+  id_images?: number; // Add id_images to the interface
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
 export default function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
-  const resolvedParams = use(params);
+  const { id: userId } = use(params);
   const router = useRouter();
   const [departments, setDepartments] = useState<Department[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
@@ -57,7 +59,13 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
     id_department: '',
     id_role: '',
     status: '',
+    id_images: '', // tambahkan id_images
   });
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [showCropper, setShowCropper] = useState(false);
+  const [rawImage, setRawImage] = useState<string | null>(null);
+  const [croppedBlob, setCroppedBlob] = useState<Blob | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -72,7 +80,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
         }
 
         // Fetch user data
-        const userResponse = await fetch(`${API_BASE_URL}/users/${resolvedParams.id}`, {
+        const userResponse = await fetch(`${API_BASE_URL}/users/${userId}`, {
           headers: {
             'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json',
@@ -126,7 +134,11 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
           id_department: userData.id_department?.toString() || '',
           id_role: userData.id_role?.toString() || '',
           status: userData.status || 'active',
+          id_images: userData.id_images ? userData.id_images.toString() : '',
         });
+        if (userData.id_images) {
+          setImagePreview(`${API_BASE_URL}/images/${userData.id_images}`);
+        }
       } catch (error) {
         console.error('Error fetching data:', error);
         setError(error instanceof Error ? error.message : 'Failed to load user data');
@@ -136,7 +148,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
     };
 
     fetchData();
-  }, [resolvedParams.id, router]);
+  }, [userId, router]);
 
   const validatePassword = (password: string) => {
     // Minimal 8 karakter, ada huruf besar, kecil, angka, dan simbol
@@ -164,7 +176,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
         return;
       }
 
-      const response = await fetch(`${API_BASE_URL}/users/${resolvedParams.id}`, {
+      const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
         method: 'PUT',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -208,6 +220,44 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
       ...prev,
       [name]: value
     }));
+  };
+
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    // Convert file to data URL for cropper
+    const reader = new FileReader();
+    reader.onload = () => {
+      setRawImage(reader.result as string);
+      setShowCropper(true);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleCropComplete = async (cropped: Blob, croppedUrl: string) => {
+    setCroppedBlob(cropped);
+    setImagePreview(croppedUrl);
+    setUploading(true);
+    try {
+      const formDataImg = new FormData();
+      formDataImg.append('images', cropped, 'cropped.jpg');
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/images/upload`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formDataImg
+      });
+      if (!res.ok) throw new Error('Failed to upload image');
+      const data = await res.json();
+      setFormData(prev => ({ ...prev, id_images: data.ids[0].toString() }));
+      setImagePreview(`${API_BASE_URL}/images/${data.ids[0]}`);
+    } catch (err) {
+      alert('Failed to upload image');
+    } finally {
+      setUploading(false);
+    }
   };
 
   if (loading) {
@@ -315,6 +365,31 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
                     placeholder="Enter NIPP"
                     className="w-full mt-1"
                   />
+                </div>
+                <div>
+                  <Label htmlFor="profile_image">Profile Image</Label>
+                  <Input
+                    id="profile_image"
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    disabled={uploading}
+                  />
+                  <CropImageModal
+                    open={showCropper}
+                    image={rawImage}
+                    onClose={() => setShowCropper(false)}
+                    onCropComplete={handleCropComplete}
+                  />
+                  {imagePreview ? (
+                    <div className="mt-2">
+                      <Image src={imagePreview || "/default-profile.png"} alt="Profile Preview" width={80} height={80} className="rounded-full object-cover" />
+                    </div>
+                  ) : (
+                    <div className="mt-2">
+                      <Image src="/default-profile.png" alt="Default Profile" width={80} height={80} className="rounded-full object-cover" />
+                    </div>
+                  )}
                 </div>
               </div>
 

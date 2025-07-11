@@ -13,6 +13,8 @@ import Image from 'next/image';
 interface UserData {
   name: string;
   role_name: string;
+  id_images?: number;
+  profileImageUrl?: string; // Added profileImageUrl to the interface
 }
 
 export function Header() {
@@ -40,7 +42,9 @@ export function Header() {
           const data = await response.json();
           setUserData({
             name: data.name,
-            role_name: data.role?.role_name || 'User'
+            role_name: data.role?.role_name || 'User',
+            id_images: data.id_images,
+            profileImageUrl: data.profileImageUrl, // gunakan camelCase sesuai response backend
           });
         }
       } catch (error) {
@@ -66,8 +70,25 @@ export function Header() {
             className="flex items-center space-x-2 px-4 py-2"
             onClick={() => setShowDropdown(!showDropdown)}
           >
-            <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center">
-              <User className="w-4 h-4 text-gray-600" />
+            <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center overflow-hidden">
+              {userData?.profileImageUrl ? (
+                <Image
+                  src={userData.profileImageUrl}
+                  alt="Profile"
+                  width={32}
+                  height={32}
+                  className="rounded-full object-cover"
+                  unoptimized
+                />
+              ) : (
+                <Image
+                  src="/default-profile.png"
+                  alt="Default Profile"
+                  width={32}
+                  height={32}
+                  className="rounded-full object-cover"
+                />
+              )}
             </div>
             <div className="text-left">
               <div className="text-sm font-medium text-gray-900">

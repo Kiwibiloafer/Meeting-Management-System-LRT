@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ArrowLeft } from 'lucide-react';
+import Image from 'next/image';
 
 interface Department {
   id_department: number;
@@ -43,7 +44,10 @@ export default function AddUserPage() {
     NIPP: '',
     id_department: '',
     id_role: '',
+    id_images: '', // tambahkan id_images
   });
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -166,6 +170,32 @@ export default function AddUserPage() {
     }));
   };
 
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const formDataImg = new FormData();
+      formDataImg.append('images', file); // field harus 'images'
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/images/upload`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+        body: formDataImg
+      });
+      if (!res.ok) throw new Error('Failed to upload image');
+      const data = await res.json();
+      setFormData(prev => ({ ...prev, id_images: data.ids[0].toString() }));
+      setImagePreview(`${API_BASE_URL}/images/${data.ids[0]}`);
+    } catch (err) {
+      alert('Failed to upload image');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
@@ -252,6 +282,22 @@ export default function AddUserPage() {
                 required
                 placeholder="Enter user's NIPP"
               />
+            </div>
+
+            <div>
+              <Label htmlFor="profile_image">Profile Image</Label>
+              <Input
+                id="profile_image"
+                type="file"
+                accept="image/*"
+                onChange={handleImageChange}
+                disabled={uploading}
+              />
+              {imagePreview && (
+                <div className="mt-2">
+                  <Image src={imagePreview} alt="Profile Preview" width={80} height={80} className="rounded-full object-cover" />
+                </div>
+              )}
             </div>
 
             <div>
