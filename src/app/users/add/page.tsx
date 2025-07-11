@@ -16,8 +16,8 @@ import {
 import { ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
 
-interface Department {
-  id_department: number;
+interface Unit {
+  id_unit: number;
   name: string;
 }
 
@@ -30,7 +30,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/a
 
 export default function AddUserPage() {
   const router = useRouter();
-  const [departments, setDepartments] = useState<Department[]>([]);
+  const [units, setUnits] = useState<Unit[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export default function AddUserPage() {
     password: '',
     phone: '',
     NIPP: '',
-    id_department: '',
+    id_unit: '',
     id_role: '',
     id_images: '', // tambahkan id_images
   });
@@ -58,8 +58,8 @@ export default function AddUserPage() {
           return;
         }
 
-        const [departmentsRes, rolesRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/departments`, {
+        const [unitsRes, rolesRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/units`, {
             headers: {
               'Authorization': `Bearer ${token}`,
               'Content-Type': 'application/json',
@@ -73,16 +73,16 @@ export default function AddUserPage() {
           }),
         ]);
 
-        if (!departmentsRes.ok || !rolesRes.ok) {
+        if (!unitsRes.ok || !rolesRes.ok) {
           throw new Error('Failed to fetch data');
         }
 
-        const [departmentsData, rolesData] = await Promise.all([
-          departmentsRes.json(),
+        const [unitsData, rolesData] = await Promise.all([
+          unitsRes.json(),
           rolesRes.json(),
         ]);
 
-        setDepartments(departmentsData);
+        setUnits(unitsData);
         setRoles(rolesData);
       } catch (error) {
         console.error('Error fetching data:', error);
@@ -124,7 +124,7 @@ export default function AddUserPage() {
         },
         body: JSON.stringify({
           ...formData,
-          id_department: parseInt(formData.id_department),
+          id_unit: parseInt(formData.id_unit),
           id_role: parseInt(formData.id_role),
           NIPP: parseInt(formData.NIPP)
         }),
@@ -301,18 +301,18 @@ export default function AddUserPage() {
             </div>
 
             <div>
-              <Label htmlFor="department">Department</Label>
+              <Label htmlFor="unit">Unit</Label>
               <Select
-                value={formData.id_department}
-                onValueChange={(value) => handleSelectChange('id_department', value)}
+                value={formData.id_unit}
+                onValueChange={(value) => handleSelectChange('id_unit', value)}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select department" />
+                  <SelectValue placeholder="Select unit" />
                 </SelectTrigger>
                 <SelectContent>
-                  {departments.map((dept) => (
-                    <SelectItem key={dept.id_department} value={dept.id_department.toString()}>
-                      {dept.name}
+                  {units.map((unit) => (
+                    <SelectItem key={unit.id_unit} value={unit.id_unit.toString()}>
+                      {unit.name}
                     </SelectItem>
                   ))}
                 </SelectContent>

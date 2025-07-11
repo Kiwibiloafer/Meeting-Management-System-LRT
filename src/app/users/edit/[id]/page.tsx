@@ -17,8 +17,8 @@ import { ArrowLeft, X } from 'lucide-react';
 import Image from 'next/image';
 import CropImageModal from '@/components/CropImageModal';
 
-interface Department {
-  id_department: number;
+interface Unit {
+  id_unit: number;
   name: string;
 }
 
@@ -33,7 +33,7 @@ interface User {
   email: string;
   phone: string;
   NIPP: string;
-  id_department: number;
+  id_unit: number;
   id_role: number;
   status: string;
   id_images?: number; // Add id_images to the interface
@@ -44,7 +44,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/a
 export default function EditUserPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: userId } = use(params);
   const router = useRouter();
-  const [departments, setDepartments] = useState<Department[]>([]);
+  const [units, setUnits] = useState<Unit[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -56,7 +56,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
     password: '',
     phone: '',
     NIPP: '',
-    id_department: '',
+    id_unit: '',
     id_role: '',
     status: '',
     id_images: '', // tambahkan id_images
@@ -96,8 +96,8 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
         console.log('Fetched user data:', userData);
 
         // Fetch departments and roles
-        const [departmentsRes, rolesRes] = await Promise.all([
-          fetch(`${API_BASE_URL}/departments`, {
+        const [unitsRes, rolesRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/units`, {
             headers: {
               'Authorization': `Bearer ${token}`,
               'Content-Type': 'application/json',
@@ -111,19 +111,19 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
           }),
         ]);
 
-        if (!departmentsRes.ok || !rolesRes.ok) {
+        if (!unitsRes.ok || !rolesRes.ok) {
           throw new Error('Failed to fetch form data');
         }
 
-        const [departmentsData, rolesData] = await Promise.all([
-          departmentsRes.json(),
+        const [unitsData, rolesData] = await Promise.all([
+          unitsRes.json(),
           rolesRes.json(),
         ]);
 
-        console.log('Fetched departments:', departmentsData);
+        console.log('Fetched units:', unitsData);
         console.log('Fetched roles:', rolesData);
 
-        setDepartments(departmentsData);
+        setUnits(unitsData);
         setRoles(rolesData);
         setFormData({
           name: userData.name || '',
@@ -131,7 +131,7 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
           password: '',
           phone: userData.phone || '',
           NIPP: userData.NIPP ? userData.NIPP.toString() : '',
-          id_department: userData.id_department?.toString() || '',
+          id_unit: userData.id_unit?.toString() || '',
           id_role: userData.id_role?.toString() || '',
           status: userData.status || 'active',
           id_images: userData.id_images ? userData.id_images.toString() : '',
@@ -422,18 +422,18 @@ export default function EditUserPage({ params }: { params: Promise<{ id: string 
 
               <div className="space-y-4">
                 <div>
-                  <Label htmlFor="id_department" className="text-base">Department</Label>
+                  <Label htmlFor="id_unit" className="text-base">Unit</Label>
                   <Select
-                    value={formData.id_department}
-                    onValueChange={(value) => handleSelectChange('id_department', value)}
+                    value={formData.id_unit}
+                    onValueChange={(value) => handleSelectChange('id_unit', value)}
                   >
                     <SelectTrigger className="w-full mt-1">
-                      <SelectValue placeholder="Select department" />
+                      <SelectValue placeholder="Select unit" />
                     </SelectTrigger>
                     <SelectContent>
-                      {departments.map((department) => (
-                        <SelectItem key={department.id_department} value={department.id_department.toString()}>
-                          {department.name}
+                      {units.map((unit) => (
+                        <SelectItem key={unit.id_unit} value={unit.id_unit.toString()}>
+                          {unit.name}
                         </SelectItem>
                       ))}
                     </SelectContent>

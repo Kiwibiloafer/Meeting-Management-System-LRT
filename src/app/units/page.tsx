@@ -7,53 +7,53 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Edit, Trash2, Plus } from "lucide-react";
 
-interface Department {
-  id_department: number;
+interface Unit {
+  id_unit: number;
   name: string;
   description: string;
 }
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
-export default function DepartmentsPage() {
-  const [departments, setDepartments] = useState<Department[]>([]);
+export default function UnitsPage() {
+  const [units, setUnits] = useState<Unit[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
-  const [showEdit, setShowEdit] = useState<null | Department>(null);
+  const [showEdit, setShowEdit] = useState<null | Unit>(null);
   const [form, setForm] = useState({ name: "", description: "" });
   const [formLoading, setFormLoading] = useState(false);
 
-  const fetchDepartments = async () => {
+  const fetchUnits = async () => {
     setLoading(true);
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(`${API_BASE_URL}/departments`, {
+      const res = await fetch(`${API_BASE_URL}/units`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) throw new Error("Failed to fetch departments");
-      setDepartments(await res.json());
+      if (!res.ok) throw new Error("Failed to fetch units");
+      setUnits(await res.json());
     } catch (e) {
-      setError("Failed to load departments");
+      setError("Failed to load units");
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { fetchDepartments(); }, []);
+  useEffect(() => { fetchUnits(); }, []);
 
   const handleDelete = async (id: number) => {
-    if (!confirm("Delete this department?")) return;
+    if (!confirm("Delete this unit?")) return;
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch(`${API_BASE_URL}/departments/${id}`, {
+      const res = await fetch(`${API_BASE_URL}/units/${id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) throw new Error();
-      fetchDepartments();
+      fetchUnits();
     } catch {
-      alert("Failed to delete department");
+      alert("Failed to delete unit");
     }
   };
 
@@ -62,7 +62,7 @@ export default function DepartmentsPage() {
     setFormLoading(true);
     try {
       const token = localStorage.getItem("token");
-      const url = showEdit ? `${API_BASE_URL}/departments/${showEdit.id_department}` : `${API_BASE_URL}/departments`;
+      const url = showEdit ? `${API_BASE_URL}/units/${showEdit.id_unit}` : `${API_BASE_URL}/units`;
       const method = showEdit ? "PUT" : "POST";
       const res = await fetch(url, {
         method,
@@ -74,9 +74,9 @@ export default function DepartmentsPage() {
       });
       if (!res.ok) throw new Error();
       setShowAdd(false); setShowEdit(null); setForm({ name: "", description: "" });
-      fetchDepartments();
+      fetchUnits();
     } catch {
-      alert("Failed to save department");
+      alert("Failed to save unit");
     } finally {
       setFormLoading(false);
     }
@@ -86,8 +86,8 @@ export default function DepartmentsPage() {
     <DashboardLayout>
       <div className="p-6">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">Departments</h1>
-          <Button onClick={() => { setShowAdd(true); setForm({ name: "", description: "" }); }}> <Plus className="w-4 h-4 mr-2" /> Add Department </Button>
+          <h1 className="text-3xl font-bold">Units</h1>
+          <Button onClick={() => { setShowAdd(true); setForm({ name: "", description: "" }); }}> <Plus className="w-4 h-4 mr-2" /> Add Unit </Button>
         </div>
         {error && <div className="mb-4 text-red-600">{error}</div>}
         <div className="overflow-x-auto">
@@ -101,19 +101,19 @@ export default function DepartmentsPage() {
               </tr>
             </thead>
             <tbody>
-              {departments.map((d, i) => (
-                <tr key={d.id_department} className="border-b">
+              {units.map((u, i) => (
+                <tr key={u.id_unit} className="border-b">
                   <td className="px-4 py-2 border text-center">{i + 1}</td>
-                  <td className="px-4 py-2 border">{d.name}</td>
-                  <td className="px-4 py-2 border">{d.description}</td>
+                  <td className="px-4 py-2 border">{u.name}</td>
+                  <td className="px-4 py-2 border">{u.description}</td>
                   <td className="px-4 py-2 border text-center">
-                    <Button size="sm" variant="outline" className="mr-2" onClick={() => { setShowEdit(d); setForm({ name: d.name, description: d.description }); }}><Edit className="w-4 h-4" /></Button>
-                    <Button size="sm" variant="outline" onClick={() => handleDelete(d.id_department)}><Trash2 className="w-4 h-4" /></Button>
+                    <Button size="sm" variant="outline" className="mr-2" onClick={() => { setShowEdit(u); setForm({ name: u.name, description: u.description }); }}><Edit className="w-4 h-4" /></Button>
+                    <Button size="sm" variant="outline" onClick={() => handleDelete(u.id_unit)}><Trash2 className="w-4 h-4" /></Button>
                   </td>
                 </tr>
               ))}
-              {departments.length === 0 && !loading && (
-                <tr><td colSpan={4} className="text-center py-4">No departments found.</td></tr>
+              {units.length === 0 && !loading && (
+                <tr><td colSpan={4} className="text-center py-4">No units found.</td></tr>
               )}
             </tbody>
           </table>
@@ -122,7 +122,7 @@ export default function DepartmentsPage() {
         {(showAdd || showEdit) && (
           <div className="fixed inset-0 bg-black bg-opacity-30 backdrop-blur-sm flex items-center justify-center z-50" onClick={e => { if (e.target === e.currentTarget) { setShowAdd(false); setShowEdit(null); } }}>
             <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
-              <h2 className="text-xl font-bold mb-4">{showEdit ? "Edit" : "Add"} Department</h2>
+              <h2 className="text-xl font-bold mb-4">{showEdit ? "Edit" : "Add"} Unit</h2>
               <form onSubmit={handleFormSubmit} className="space-y-4">
                 <div>
                   <Label htmlFor="name">Name</Label>

@@ -22,12 +22,12 @@ interface User {
   phone: string;
   status: string;
   last_login: string;
-  department_name: string;
+  unit_name: string;
   role_name: string;
 }
 
-interface Department {
-  id_department: number;
+interface Unit {
+  id_unit: number;
   name: string;
 }
 
@@ -40,18 +40,18 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/a
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
-  const [departments, setDepartments] = useState<Department[]>([]);
+  const [units, setUnits] = useState<Unit[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
-  const fetchDepartments = async () => {
+  const fetchUnits = async () => {
     try {
       const token = localStorage.getItem('token');
       if (!token) return;
 
-      const response = await fetch(`${API_BASE_URL}/departments`, {
+      const response = await fetch(`${API_BASE_URL}/units`, {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
@@ -60,10 +60,10 @@ export default function UsersPage() {
 
       if (response.ok) {
         const data = await response.json();
-        setDepartments(data);
+        setUnits(data);
       }
     } catch (error) {
-      console.error('Error fetching departments:', error);
+      console.error('Error fetching units:', error);
     }
   };
 
@@ -162,7 +162,7 @@ export default function UsersPage() {
   useEffect(() => {
     const initializeData = async () => {
       await Promise.all([
-        fetchDepartments(),
+        fetchUnits(),
         fetchRoles()
       ]);
       await fetchUsers();
@@ -232,7 +232,7 @@ export default function UsersPage() {
                 <TableHead>NIPP</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Phone</TableHead>
-                <TableHead>Department</TableHead>
+                <TableHead>Unit</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Actions</TableHead>
@@ -252,7 +252,7 @@ export default function UsersPage() {
                     <TableCell>{user.NIPP}</TableCell>
                     <TableCell>{user.email}</TableCell>
                     <TableCell>{user.phone}</TableCell>
-                    <TableCell>{user.department_name || 'N/A'}</TableCell>
+                    <TableCell>{user.unit_name || 'N/A'}</TableCell>
                     <TableCell>{user.role_name || 'N/A'}</TableCell>
                     <TableCell>
                       <span className={`px-2 py-1 rounded-full text-xs ${

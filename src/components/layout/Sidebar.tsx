@@ -63,9 +63,9 @@ const navItems = [
     icon: MapPin
   },
   {
-    key: 'departments',
-    title: 'Departments',
-    href: '/departments',
+    key: 'units',
+    title: 'Units',
+    href: '/units',
     icon: Building
   },
   {
