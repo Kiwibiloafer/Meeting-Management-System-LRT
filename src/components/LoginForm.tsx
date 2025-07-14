@@ -7,7 +7,7 @@ import { Input } from './ui/input';
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/api';
 
 export function LoginForm() {
-  const [email, setEmail] = useState('');
+  const [NIPP, setNIPP] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -23,7 +23,7 @@ export function LoginForm() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ NIPP, password }),
       });
 
       const data = await response.json();
@@ -47,15 +47,15 @@ export function LoginForm() {
     <div className="w-full max-w-md mx-auto p-6">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <label htmlFor="email" className="text-sm font-medium">
-            Email
+          <label htmlFor="NIPP" className="text-sm font-medium">
+            NIPP
           </label>
           <Input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Enter your email"
+            id="NIPP"
+            type="text"
+            value={NIPP}
+            onChange={(e) => setNIPP(e.target.value)}
+            placeholder="Enter your NIPP"
             required
           />
         </div>
