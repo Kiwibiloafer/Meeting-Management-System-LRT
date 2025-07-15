@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Edit, Trash2, RefreshCw } from 'lucide-react';
+import { getUsers } from '@/lib/api/users';
 
 interface Meeting {
   id_meeting: number;
@@ -34,6 +35,47 @@ export default function MeetingsPage() {
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [users, setUsers] = useState<any[]>([]);
+  const [selectedPIC, setSelectedPIC] = useState<string>("");
+  const [selectedStatus, setSelectedStatus] = useState<string>("");
+  const [showPICFilter, setShowPICFilter] = useState(false);
+  const [showStatusFilter, setShowStatusFilter] = useState(false);
+
+  // Fetch user profile and permissions
+  useEffect(() => {
+    const fetchProfileAndPermissions = async () => {
+      const token = localStorage.getItem('token');
+      if (!token) return;
+      const res = await fetch(`${API_BASE_URL.replace('/api','')}/api/auth/profile`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (!res.ok) return;
+      const profile = await res.json();
+      // Assume roleId is available as profile.role?.id_role
+      if (profile.role?.id_role) {
+        const permRes = await fetch(`${API_BASE_URL.replace('/api','')}/api/menu/permissions/${profile.role.id_role}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        if (permRes.ok) {
+          const perms = await permRes.json();
+          // Find meetings menu (by name or id, adjust as needed)
+          const meetingPerm = perms.find((p: any) => p.menu === 'Meetings' || p.menu === 'meetings');
+          if (meetingPerm) {
+            setShowPICFilter(meetingPerm.view_data === 2); // everyone
+            setShowStatusFilter(meetingPerm.view_data >= 1); // view or higher
+          }
+        }
+      }
+    };
+    fetchProfileAndPermissions();
+  }, []);
+
+  // Fetch users for PIC filter
+  useEffect(() => {
+    if (showPICFilter) {
+      getUsers().then(setUsers).catch(() => setUsers([]));
+    }
+  }, [showPICFilter]);
 
   const fetchMeetings = async () => {
     try {
@@ -119,6 +161,18 @@ export default function MeetingsPage() {
     fetchMeetings();
   }, []);
 
+  // Add filtering logic
+  const filteredMeetings = meetings.filter((meeting) => {
+    let pass = true;
+    if (showPICFilter && selectedPIC) {
+      pass = pass && meeting.pic_name === selectedPIC;
+    }
+    if (showStatusFilter && selectedStatus) {
+      pass = pass && meeting.status === selectedStatus;
+    }
+    return pass;
+  });
+
   if (loading) {
     return (
       <DashboardLayout>
@@ -171,7 +225,33 @@ export default function MeetingsPage() {
             </Button>
           </div>
         </div>
-
+        {/* Filters */}
+        <div className="flex gap-4 mb-4">
+          {showPICFilter && (
+            <select
+              className="border rounded px-3 py-2"
+              value={selectedPIC}
+              onChange={e => setSelectedPIC(e.target.value)}
+            >
+              <option value="">All PICs</option>
+              {users.map((u: any) => (
+                <option key={u.id_user} value={u.name}>{u.name}</option>
+              ))}
+            </select>
+          )}
+          {showStatusFilter && (
+            <select
+              className="border rounded px-3 py-2"
+              value={selectedStatus}
+              onChange={e => setSelectedStatus(e.target.value)}
+            >
+              <option value="">All Statuses</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="unconfirmed">Unconfirmed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          )}
+        </div>
         <div className="rounded-md border">
           <Table>
             <TableHeader>
@@ -189,14 +269,14 @@ export default function MeetingsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {meetings.length === 0 ? (
+              {filteredMeetings.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={10} className="text-center py-8 text-gray-500">
                     No meetings found
                   </TableCell>
                 </TableRow>
               ) : (
-                meetings.map((meeting) => (
+                filteredMeetings.map((meeting) => (
                   <TableRow key={meeting.id_meeting}>
                     <TableCell className="font-medium">{meeting.title}</TableCell>
                     <TableCell className="max-w-32 truncate">{meeting.description}</TableCell>
