@@ -264,9 +264,17 @@ export default function EditMeetingPage() {
         }),
       });
 
+      const responseText = await response.text();
+      let responseData;
+      try {
+        responseData = JSON.parse(responseText);
+      } catch (e) {
+        responseData = responseText;
+      }
+      console.log('LOG: Backend response status:', response.status, 'data:', responseData);
+
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to update meeting');
+        throw new Error(responseData.error || 'Failed to update meeting');
       }
       
       console.log("Update successful. Redirecting...");
