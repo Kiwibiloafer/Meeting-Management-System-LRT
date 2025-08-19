@@ -27,8 +27,8 @@ const navItems = [
     icon: LayoutDashboard
   },
   {
-    key: 'meetings',
-    title: 'Meetings',
+    key: 'meeting schedule',
+    title: 'Meetings Schedule',
     href: '/meetings',
     icon: Calendar
   },
